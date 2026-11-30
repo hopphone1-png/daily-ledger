@@ -1494,7 +1494,7 @@ function bankFee(id){const b=(S.banks||[]).find(x=>x.id===id);return b&&FEE_NAME
 function feeOfRows(rows,onlyBank){let f=0;(rows||[]).forEach(r=>{if(r.type===NS)return;(S.banks||[]).forEach(b=>{if(onlyBank&&b.id!==onlyBank)return;const p=bankFee(b.id);const v=r[b.id];if(p&&typeof v==='number'&&v>0)f+=v*p})});return Math.round(f*100)/100}
 function summary(){let all=0,allOpen=0;const sum={},n={};NUMK.forEach(k=>{sum[k]=0;n[k]=0});
   S.rows.forEach(r=>NUMK.forEach(k=>{if(typeof r[k]==='number'){sum[k]+=r[k];n[k]++}}));
-  BANKS.forEach(([k])=>{const o=Number(S.open[k])||0;const fe=feeOfRows(S.rows,k);all+=sum[k]-fe;allOpen+=o;document.getElementById('b-'+k).textContent=money(o+sum[k]-fe);{const x=document.getElementById('hb-'+k);if(x)x.textContent=money(o+sum[k]-fe);const y=document.getElementById('hc-'+k);if(y)y.textContent=n[k]||'';const z=document.getElementById('hn-'+k);if(z)z.textContent=n[k]||''}document.getElementById('s-'+k).textContent=money(sum[k]);document.getElementById('n-'+k).textContent=n[k]?(sum[k]<0?'−':'+')+money(Math.abs(sum[k]))+' today ('+n[k]+')':'No entries today';const i=[...document.querySelectorAll('[data-open]')].find(x=>x.dataset.open===k);if(i&&document.activeElement!==i)i.value=o?money(o):''});
+  BANKS.forEach(([k])=>{const o=Number(S.open[k])||0;const fe=feeOfRows(S.rows,k);all+=sum[k]-fe;allOpen+=o;document.getElementById('b-'+k).textContent=money(o+sum[k]-fe);{const x=document.getElementById('hb-'+k);if(x)x.textContent=money(o+sum[k]-fe);const q=S.rows.reduce((c,r)=>c+(typeof r[k]==='number'&&r[k]<0?1:0),0);const y=document.getElementById('hc-'+k);if(y)y.textContent=q||'';const z=document.getElementById('hn-'+k);if(z)z.textContent=q||''}document.getElementById('s-'+k).textContent=money(sum[k]);document.getElementById('n-'+k).textContent=n[k]?(sum[k]<0?'−':'+')+money(Math.abs(sum[k]))+' today ('+n[k]+')':'No entries today';const i=[...document.querySelectorAll('[data-open]')].find(x=>x.dataset.open===k);if(i&&document.activeElement!==i)i.value=o?money(o):''});
   $('#b-all').textContent=money(allOpen+all);$('#s-all').textContent=money(all);$('#s-tr').textContent=money(sum.transfer);
   $('#tf').innerHTML='<td class="rh">Σ</td>'+COLS.map((c,i)=>c.num?`<td class="n${c.c?' bk':''}" ${c.c?`style="--c:${c.c}"`:''}>${money(sum[c.k])}</td>`:i===0?`<td>Total</td>`:'<td></td>').join('');
   const used=S.rows.filter(r=>!blank(r)).length;$('#cnt2').textContent=used;
@@ -1879,7 +1879,7 @@ try{const Z={'CS DATA':'顾客数据','Negatives only':'只看负数','+ Add ban
 /* ===== Supabase sync (replaces Claude-artifact saving) ===== */
 const canon=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((a,x)=>(a[x]=v[x],a),{}):v);
 const SNAP={},VER={},BASE={},PEND={};let SSNAP=null,syncing=null;
-const settingsOf=()=>{const o={types:S.types,tng:S.tng,banks:S.banks,rate:S.rate,tngFix1:true};if(window.__LINKS)o.links=window.__LINKS;return o};
+const settingsOf=()=>{const o={types:S.types,tng:S.tng,banks:S.banks,rate:window.__ROLE==='admin'?(window.__CSRATE==null?20:window.__CSRATE):S.rate,tngFix1:true};if(window.__LINKS)o.links=window.__LINKS;return o};
 if(window.__DB){for(const [k,v] of Object.entries(window.__DB.days)){SNAP[k]=canon(v.data);VER[k]=v.version;BASE[k]=v.data}SSNAP=canon(window.__DB.settings||{})}
 const loadDayInto=d=>{S.adds=JSON.parse(JSON.stringify(d.adds||[]));S.rows=JSON.parse(JSON.stringify(d.rows||[]));S.open={...(d.open||{})};S.games=JSON.parse(JSON.stringify(d.games||{}))};
 const refreshViews=()=>{try{render();renderCards()}catch(e){}try{if(!$('#mview').hidden)renderMonth()}catch(e){}try{if(csOn)renderCS()}catch(e){}try{renderTabs()}catch(e){}};
@@ -1954,7 +1954,7 @@ if(window.__ROLE){art={publish:()=>syncDB()};status()}
     const cfg=(st.data&&st.data.data)||{},days={},db={};
     (dy.data||[]).forEach(r=>{days[r.day]=r.data;db[r.day]={data:r.data,version:r.version}});
     const keys=Object.keys(days).sort(),last=keys[keys.length-1]||iso(),cur=days[last]||{rows:[],open:{},games:{},adds:[]};
-    state={savedAt:Date.now(),date:last,sample:false,open:cur.open||{},types:cfg.types||[],tng:cfg.tng||[],rows:JSON.parse(JSON.stringify(cur.rows||[])),games:cur.games||{},banks:cfg.banks||null,days:JSON.parse(JSON.stringify(days)),tngFix1:true,adds:cur.adds||[],rate:cfg.rate==null?20:cfg.rate,editedAt:0};
+    state={savedAt:Date.now(),date:last,sample:false,open:cur.open||{},types:cfg.types||[],tng:cfg.tng||[],rows:JSON.parse(JSON.stringify(cur.rows||[])),games:cur.games||{},banks:cfg.banks||null,days:JSON.parse(JSON.stringify(days)),tngFix1:true,adds:cur.adds||[],rate:pr.data.role==='admin'?18:(cfg.rate==null?20:cfg.rate),editedAt:0};window.__CSRATE=cfg.rate==null?20:cfg.rate;
     if(!state.banks)delete state.banks;
     window.__ROLE=pr.data.role;window.__UID=session.user.id;window.__DB={days:db,settings:cfg};window.__LINKS=cfg.links||null;
    }else{await SB.auth.signOut()}
@@ -3347,5 +3347,25 @@ var busy=false;async function chk(){if(busy||window.__ROLE!=='cs'||!window.SB||d
 setInterval(chk,15000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});
 }catch(e){}})();</script>
 <style id="cs-hide-filters">body[data-role=cs] #nsb,body[data-role=cs] #ngb{display:none!important}</style>
+<script id="day-lock">(function(){try{
+var T=null;function toast(t){var e=document.getElementById('toast');if(!e)return;if(T)return;e.textContent=t;e.classList.add('on');T=setTimeout(function(){e.classList.remove('on');T=null},1800)}
+function locked(){if(window.__ROLE!=='cs')return false;var d=(document.getElementById('date')||{}).value||'';var m=d.match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!m)return false;
+ var dl=Date.UTC(+m[1],+m[2]-1,+m[3]+1,1,0,0)-8*3600*1000;return Date.now()>=dl}
+var BTN='#ins,#del,#un,#re,#apb,#ddel,#edn';
+function stop(e,msg){e.preventDefault();e.stopImmediatePropagation();toast(msg||'Data cannot be edited')}
+function on(t,f){window.addEventListener(t,f,true)}
+['pointerdown','mousedown','click'].forEach(function(t){on(t,function(e){if(!locked())return;var b=e.target.closest&&e.target.closest(BTN);if(b){stop(e,b.id==='ddel'||b.id==='del'?'Data cannot be deleted':'Data cannot be edited');return}
+ if(t==='click'||t==='pointerdown'){var i=e.target.closest&&e.target.closest('#cards input,#cards select,#cards textarea');if(i){stop(e);try{i.blur()}catch(x){}}}})});
+on('dblclick',function(e){if(locked()&&e.target.closest&&e.target.closest('#wrap'))stop(e)});
+on('focusin',function(e){if(locked()&&e.target.closest&&e.target.closest('#cards input,#cards select,#cards textarea,#wrap input.ed')){stop(e);try{e.target.blur()}catch(x){}}});
+['paste','cut','beforeinput'].forEach(function(t){on(t,function(e){if(!locked())return;if(e.target.closest&&e.target.closest('#q,#date,#cs-q,#lg-id,#lg-pw,#ap-p,#ap-r'))return;stop(e)})});
+on('keydown',function(e){if(!locked())return;var t=e.target;if(t.closest&&t.closest('#q,#date,#cs-q,#lg-id,#lg-pw,.mask.on'))return;
+ if(document.querySelector('.mask.on'))return;
+ var k=e.key,mod=e.ctrlKey||e.metaKey;
+ if((k.length===1&&!mod)||k==='Delete'||k==='Backspace'||k==='Enter'||k==='F2'||(mod&&/^[vxzy]$/i.test(k)))stop(e)});
+function mark(){var l=locked();document.body.classList.toggle('day-locked',l)}
+setInterval(mark,500);
+}catch(e){}})();</script>
+<style id="day-lock-css">body.day-locked #wrap td[data-c]{cursor:default}body.day-locked #ins,body.day-locked #del,body.day-locked #un,body.day-locked #re,body.day-locked #apb,body.day-locked #ddel,body.day-locked #edn{opacity:.45}</style>
 </body>
 </html>
