@@ -3389,5 +3389,49 @@ function mark(){var l=locked();document.body.classList.toggle('day-locked',l)}
 setInterval(mark,500);
 }catch(e){}})();</script>
 <style id="day-lock-css">body.day-locked #wrap td[data-c]{cursor:default}body.day-locked #ins,body.day-locked #del,body.day-locked #un,body.day-locked #re,body.day-locked #apb,body.day-locked #ddel,body.day-locked #edn{opacity:.45}</style>
+<style id="ph-io-total">@media(max-width:700px){
+html body #app .tot.kpi.kpi.kpi{display:grid!important;grid-template-columns:1fr 1fr!important}
+html body #app .tot.kpi.kpi.kpi .kg>div:has(#w-net){order:1!important;grid-column:1/-1!important}
+html body #app .tot.kpi.kpi.kpi .kg>div:has(#w-dep){order:2!important;grid-column:auto!important}
+html body #app .tot.kpi.kpi.kpi .kg>div:has(#w-wd){order:3!important;grid-column:auto!important}
+html body #app .tot.kpi.kpi.kpi .kg>div:has(#w-io){display:flex!important;order:4!important;grid-column:auto!important}
+html body #app .tot.kpi.kpi.kpi .kg>div:has(#w-pl){order:5!important;grid-column:auto!important}
+html body #app .tot.kpi.kpi.kpi .kg>div:has(#uc-all){order:6!important;grid-column:auto!important}
+html body #app .tot.kpi.kpi.kpi .kg>div#ph-total{display:flex!important;order:7!important;grid-column:auto!important}
+}
+@media(min-width:701px){#ph-total{display:none!important}}
+@media(max-width:700px){
+html body #app .tot.kpi.kpi.kpi{grid-template-columns:repeat(12,1fr)!important;gap:6px!important;padding:8px!important}
+html body #app .tot.kpi.kpi.kpi .kg>div{padding:6px 8px!important;min-height:0!important;border-radius:12px!important;gap:1px!important}
+html body #app .tot.kpi.kpi.kpi .kg>div:has(#w-net),html body #app .tot.kpi.kpi.kpi .kg>div:has(#w-dep),html body #app .tot.kpi.kpi.kpi .kg>div:has(#w-wd){grid-column:span 4!important}
+html body #app .tot.kpi.kpi.kpi .kg>div:has(#w-io),html body #app .tot.kpi.kpi.kpi .kg>div:has(#w-pl),html body #app .tot.kpi.kpi.kpi .kg>div:has(#uc-all),html body #app .tot.kpi.kpi.kpi .kg>div#ph-total{grid-column:span 3!important}
+html body #app .tot.kpi.kpi.kpi .kg>div:has(#w-net){order:1!important}
+html body #app .tot.kpi.kpi.kpi .kg>div:has(#w-dep){order:2!important}
+html body #app .tot.kpi.kpi.kpi .kg>div:has(#w-wd){order:3!important}
+html body #app .tot.kpi.kpi.kpi .kg>div:has(#w-io){order:4!important}
+html body #app .tot.kpi.kpi.kpi .kg>div:has(#w-pl){order:5!important}
+html body #app .tot.kpi.kpi.kpi .kg>div:has(#uc-all){order:6!important}
+html body #app .tot.kpi.kpi.kpi .kg>div#ph-total{order:7!important}
+html body #app .tot.kpi.kpi.kpi .kg>div span{font-size:10px!important;white-space:nowrap!important}
+html body #app .tot.kpi.kpi.kpi .kg>div b{font-size:15px!important;line-height:1.15!important;white-space:nowrap!important}
+}
+@media(max-width:700px){
+html body #app .tot.kpi.kpi.kpi .kg>div#ph-total{display:none!important}
+html body #app .tot.kpi.kpi.kpi .kg>div:has(#w-io){grid-column:span 5!important}
+html body #app .tot.kpi.kpi.kpi .kg>div:has(#w-pl){grid-column:span 3!important}
+html body #app .tot.kpi.kpi.kpi .kg>div:has(#uc-all){grid-column:span 4!important}
+html body #app .tot.kpi.kpi.kpi .kg>div:has(#w-io){display:block!important}
+html body #app .tot.kpi.kpi.kpi .kg>div:has(#w-io)>span{font-size:0!important}
+html body #app .tot.kpi.kpi.kpi .kg>div:has(#w-io)>span::after{content:"进 / 出 / 总计";font-size:10px}
+html body[data-role=cs] #app .tot.kpi.kpi.kpi .kg>div:has(#w-io)>span::after{content:"In / Out / Total"}
+html body #app .tot.kpi.kpi.kpi .kg>div:has(#w-io)>b,html body #app .tot.kpi.kpi.kpi .kg>div:has(#w-io)>u{display:inline!important;font-size:15px!important;font-weight:700!important;text-decoration:none!important}
+html body #app .tot.kpi.kpi.kpi .kg>div:has(#w-io)>span{display:block!important}
+}
+@media(max-width:700px){html body #app #w-io,html body #app #w-io *{font-size:15px!important;font-weight:700!important;line-height:1.15!important;color:inherit!important;vertical-align:baseline!important}}</style>
+<script id="ph-total-js">(function(){try{
+var mk=function(){var kg=document.querySelector('.tot.kpi .kg');if(!kg||document.getElementById('ph-total'))return;var d=document.createElement('div');d.id='ph-total';d.innerHTML='<span></span><b id="ph-total-v">0</b>';kg.appendChild(d);lab()};
+var lab=function(){var d=document.getElementById('ph-total');if(d)d.firstChild.textContent=document.body.dataset.role==='cs'?'Total':'总计'};
+var upd=function(){var io=document.getElementById('w-io');if(!io)return;var a=io.querySelector('.ioi'),b=io.querySelector('.ioo');var n=(parseInt(a&&a.textContent)||0)+(parseInt(b&&b.textContent)||0);if(!a&&!b){var m=(io.textContent||'').match(/(\d+)\s*\/\s*(\d+)/);n=m?(+m[1])+(+m[2]):0}var v=document.getElementById('ph-total-v');if(v)v.textContent=n;var dv=io.parentElement,u=document.getElementById('ph-tu');if(dv&&!u){u=document.createElement('u');u.id='ph-tu';dv.appendChild(u)}if(u)u.textContent=' / '+n;lab()};
+var t=setInterval(function(){mk();upd()},400);setTimeout(function(){},0)}catch(e){}})();</script>
 </body>
 </html>
