@@ -1307,8 +1307,8 @@ const DEFB=[['MBB','#f5c518'],['CIMB','#d62f3f'],['RHB','#1f8fd6'],['CIMB-2','#e
 const PAL=['#1f8fd6','#d62f3f','#2f9e5e','#7b5ccc','#f07b22','#f5c518','#e45b7d','#14a3a3','#5b6475'];
 const inkOf=hex=>{const n=parseInt(hex.slice(1),16),r=n>>16&255,g=n>>8&255,b=n&255;return (0.299*r+0.587*g+0.114*b)>165?'#231c00':''};
 let BANKS=[],COLS=[],NUMK=[];
-function buildCols(){BANKS=S.banks.map(b=>[b.id,b.c,inkOf(b.c),b.name]);
-  COLS=[{k:'remark',t:'Remark',w:112},{k:'time',t:'Time',w:72},{k:'code',t:'Code',w:96},{k:'type',t:'Game',w:132,sel:1},...BANKS.map(([k,c,ci,nm])=>({k,t:nm,w:96,num:1,c,ci})),{k:'transfer',t:'Transfer',w:94,num:1},{k:'bonus',t:'(%) Bonus',w:94,num:1}];
+function buildCols(){const DK=window.innerWidth>700;BANKS=S.banks.map(b=>[b.id,b.c,inkOf(b.c),b.name]);
+  COLS=[{k:'remark',t:'Remark',w:DK?96:112},{k:'time',t:'Time',w:DK?66:72},{k:'code',t:'Code',w:DK?80:96},{k:'type',t:'Game',w:DK?118:132,sel:1},...BANKS.map(([k,c,ci,nm])=>({k,t:nm,w:DK?92:96,num:1,c,ci})),{k:'transfer',t:'Transfer',w:DK?82:94,num:1},{k:'bonus',t:'(%) Bonus',w:DK?80:94,num:1}];
   NUMK=COLS.filter(c=>c.num).map(c=>c.k)}
 const SRC={css:document.querySelector('style').textContent,head:'\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">\n<title>Daily Ledger</title>\n<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Noto+Sans+SC:wght@500;700&display=swap" rel="stylesheet">\n',main:$('#main').textContent};
 let S=JSON.parse($('#state').textContent),dirty=false,art=null,dl=null;
@@ -1325,6 +1325,7 @@ let csOn=false,csSort={k:'b',d:-1},csPg=0,csQ0='';
 let menuTouched=false,sortK='',sortD=0,onlyNS=false,onlyNeg=false;
 let cws=(()=>{try{return Math.min(2,Math.max(.6,Number(localStorage.getItem('ledger-cw'))||1))}catch(e){return 1}})();
 var auditBase=null,autoT=null,autoFail=0;
+const CWM=(()=>{try{return JSON.parse(localStorage.getItem('ledger-cwm'))||{}}catch(e){return {}}})();const colW=c=>CWM[c.k]||Math.round(c.w*cws);
 function auditNow(){return;try{const b=auditBase;auditBase=null;if(!b||b.d!==S.date||document.body.dataset.role!=='cs')return;const o=JSON.parse(b.j),n=S.rows,Lg=(S.log=S.log||[]);
   const nm=k=>(COLS.find(c=>c.k===k)||{}).t||k;
   for(let i=0;i<Math.max(o.length,n.length);i++){const a=o[i]||{},c=n[i]||{};new Set([...Object.keys(a),...Object.keys(c)]).forEach(k=>{if(k==='tng')return;const x=a[k],y=c[k];if(x==null||x===y)return;Lg.push({t:Date.now(),u:'CS',d:S.date,r:i+1,c:nm(k),a:y==null?'Deleted':'Changed',o:x,n:y==null?'':y})})}
@@ -1426,10 +1427,10 @@ function shell(){
   <div class="mask" id="lmask"><div class="dlg wide"><h3>修改记录</h3><p style="margin:0 0 10px;color:#64748b">谁删除或修改了什么，最新的在最上面。</p><div id="lgv-w"><div id="lgv-b"></div></div><div class="acts"><button class="btn" id="lgv-f">显示全部修改</button><button class="btn go" id="lgv-x">关闭</button></div></div></div>
   <div class="toast" id="toast"></div>`;
 }
-function fitCols(){const cg=$('#cg'),wrap=$('#wrap');if(!cg||!wrap||!COLS.length)return;const z=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tz'))||1,base=COLS.map(c=>Math.round(c.w*cws)),S=46+base.reduce((a,b)=>a+b,0),ex=Math.max(0,Math.floor((wrap.clientWidth/z-2-S)/COLS.length)),cols=cg.children;if(cols[0])cols[0].style.width='46px';base.forEach((w,i)=>{if(cols[i+1])cols[i+1].style.width=(w+ex)+'px'});cg.parentNode.style.width=(S+ex*COLS.length)+'px'}
+function fitCols(){const cg=$('#cg'),wrap=$('#wrap');if(!cg||!wrap||!COLS.length)return;const z=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tz'))||1,base=COLS.map(colW),RW=46/z,S=RW+base.reduce((a,b)=>a+b,0),ex=window.innerWidth>700?0:Math.max(0,Math.floor((wrap.clientWidth/z-2-S)/COLS.length)),cols=cg.children;if(cols[0])cols[0].style.width=RW+'px';base.forEach((w,i)=>{if(cols[i+1])cols[i+1].style.width=(w+ex)+'px'});cg.parentNode.style.width=(S+ex*COLS.length)+'px'}
 try{window.addEventListener('resize',()=>fitCols());new MutationObserver(()=>fitCols()).observe(document.documentElement,{attributes:true,attributeFilter:['style']})}catch(e){}
 function renderCards(){$('#cards').innerHTML=BANKS.map(([k,c,ci,nm])=>`<div class="ch bk" style="--c:${c}${ci?';--ci:'+ci:''}" title="Start: edit in Edit names"><span>${esc(nm)}</span><b id="b-${k}"></b><span id="n-${k}" hidden></span><span id="s-${k}" hidden></span></div>`).join('');
-  $('#cg').innerHTML='<col style="width:46px">'+COLS.map(c=>`<col style="width:${Math.round(c.w*cws)}px">`).join('');fitCols();
+  $('#cg').innerHTML='<col style="width:46px">'+COLS.map(c=>`<col style="width:${colW(c)}px">`).join('');fitCols();
   const bi=COLS.findIndex(c=>c.c),st=c=>c.c?`style="--c:${c.c}${c.ci?';--ci:'+c.ci:''}"`:'';
   $('#th').innerHTML='<tr class="hb"><th class="rh"></th>'+COLS.map((c,i)=>c.c?`<th class="bk" ${st(c)} id="hb-${esc(c.k)}"></th>`:`<th class="lbl">${i===bi-1?'Balance':''}</th>`).join('')+'</tr>'
    +'<tr class="hh"><th class="rh srt" data-k="" title="Clear sort">#</th>'+COLS.map(c=>`<th class="srt ${c.c?'bk':''}" ${st(c)}${c.num&&!c.c?' data-r="1"':''} data-k="${esc(c.k)}" title="Click to sort">${esc(c.t)}${c.c?`<em class="cn" id="hn-${esc(c.k)}"></em>`:''}<i class="sa" data-sa="${esc(c.k)}"></i></th>`).join('')+'</tr>'
@@ -1837,22 +1838,42 @@ $('#cs-t').addEventListener('click',e=>{const th=e.target.closest('[data-cs]');i
  document.addEventListener('touchmove',e=>{if(!on||e.touches.length!==2)return;e.preventDefault();window.__setTz(z0*dist(e)/d0)},{passive:false});
  document.addEventListener('touchend',e=>{if(e.touches.length<2)on=false},{passive:true});
  document.addEventListener('wheel',e=>{if(!e.ctrlKey||document.documentElement.dataset.role!=='admin'||!inW(e))return;e.preventDefault();window.__setTz(window.__getTz()*Math.exp(-e.deltaY*.01))},{passive:false})})();
-{const th=$('#th'),edge=(e)=>{const t=e.target.closest('tr.hh th');if(!t||t.classList.contains('rh'))return null;const r=t.getBoundingClientRect();return e.clientX>=r.right-7?t:null};
- const apply=()=>fitCols();
+{const th=$('#th'),TZ=()=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tz'))||1;
+ const st=document.createElement('style');st.textContent='#th tr th{position:relative}#th tr th.rzh::after{content:"";position:absolute;right:-3px;top:0;bottom:0;width:6px;background:#1a73e8;z-index:6;pointer-events:none;border-radius:3px;box-shadow:0 0 0 3px rgba(26,115,232,.28)}#th:hover tr.hh th:not(.rh):not(.rzh)::before{content:"";position:absolute;right:0;top:50%;height:16px;margin-top:-8px;width:2px;background:rgba(255,255,255,.45);border-radius:1px;pointer-events:none}body.rzing #tb{pointer-events:none}#th{user-select:none}#t th.rh,#t td.rh{zoom:calc(1/var(--tz,1))}#rz-g{position:fixed;top:0;bottom:0;width:0;border-left:2px solid #1a73e8;z-index:99998;pointer-events:none;display:none}body.rzing,body.rzing *{cursor:col-resize!important;user-select:none!important}';document.head.appendChild(st);
+ const gd=document.createElement('div');gd.id='rz-g';document.body.appendChild(gd);
+ const ths=()=>[...th.querySelectorAll('tr.hh th')];
+ const edge=e=>{const t=e.target.closest&&e.target.closest('#th tr th');if(!t)return null;const row=t.parentElement,cells=[...row.children],i=cells.indexOf(t),hh=th.querySelector('tr.hh'),r=t.getBoundingClientRect();let idx=-1;if(e.clientX>=r.right-9)idx=i;else if(e.clientX<=r.left+8)idx=i-1;const c=idx>=1&&hh?hh.children[idx]:null;return c&&c.dataset.k&&!c.classList.contains('rh')?c:null};const hbOf=c=>{const hb=th.querySelector('tr.hb');return hb?hb.children[[...c.parentElement.children].indexOf(c)]:null};
+ const save=()=>{try{localStorage.setItem('ledger-cwm',JSON.stringify(CWM))}catch(e){}};
+ const fit=t=>{const k=t.dataset.k,i=COLS.findIndex(c=>c.k===k);if(i<0)return;const cv=document.createElement('canvas').getContext('2d');let mx=0;
+  const meas=(el,pad)=>{if(!el)return;const cs=getComputedStyle(el);cv.font=cs.fontStyle+' '+cs.fontWeight+' '+cs.fontSize+' '+cs.fontFamily;const tx=(el.value!==undefined&&el.tagName==='INPUT'?el.value:el.textContent)||'';mx=Math.max(mx,cv.measureText(tx.trim()).width+pad)};
+  meas(t,34);document.querySelectorAll('#t tbody td[data-c="'+i+'"]').forEach(td=>meas(td,24));
+  const fw=Math.round(Math.min(600,Math.max(36,mx)));let g=null;try{g=rng()}catch(x){}if(g&&g.c2>g.c1&&i>=g.c1&&i<=g.c2){for(let c=g.c1;c<=g.c2;c++)if(COLS[c])CWM[COLS[c].k]=fw}else CWM[k]=fw;fitCols();save()};
  let rz=null,moved=false;
- th.addEventListener('mousemove',e=>{if(rz)return;const t=e.target.closest('tr.hh th');th.querySelectorAll('tr.hh th').forEach(x=>{x.style.cursor='';x.style.boxShadow=''});if(edge(e)){t.style.cursor='col-resize'}});
- th.addEventListener('mousedown',e=>{const t=edge(e);if(!t)return;e.preventDefault();e.stopPropagation();const w=t.getBoundingClientRect().width/(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tz'))||1);rz={x:e.clientX,s:cws,w};moved=false;document.body.style.cursor='col-resize'},true);
- document.addEventListener('mousemove',e=>{if(!rz)return;const z=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tz'))||1,dx=(e.clientX-rz.x)/z;if(Math.abs(dx)>2)moved=true;cws=Math.min(2,Math.max(.6,rz.s*(rz.w+dx)/rz.w));apply()});
- document.addEventListener('mouseup',()=>{if(!rz)return;rz=null;document.body.style.cursor='';try{localStorage.setItem('ledger-cw',cws)}catch(e){}setTimeout(()=>{moved=false},50)});
+ th.addEventListener('mousemove',e=>{if(rz)return;th.querySelectorAll('th.rzh').forEach(x=>x.classList.remove('rzh'));const t=edge(e);if(t){t.classList.add('rzh');const h=hbOf(t);if(h)h.classList.add('rzh');th.style.cursor='col-resize'}else th.style.cursor=''});
+ th.addEventListener('mouseleave',()=>{if(!rz){th.querySelectorAll('th.rzh').forEach(x=>x.classList.remove('rzh'));th.style.cursor=''}});
+ th.addEventListener('mousedown',e=>{const t=edge(e);if(!t||e.button!==0)return;e.preventDefault();e.stopPropagation();const r=t.getBoundingClientRect();const ci=COLS.findIndex(c=>c.k===t.dataset.k);let g=null;try{g=rng()}catch(x){}const idxs=(g&&g.c2>g.c1&&ci>=g.c1&&ci<=g.c2)?Array.from({length:g.c2-g.c1+1},(_,n)=>g.c1+n):[ci];rz={x:e.clientX,k:t.dataset.k,w:r.width/TZ(),t,z:TZ(),idxs};moved=false;document.body.classList.add('rzing');gd.style.left='0';gd.style.transform='translateX('+r.right+'px)';gd.style.display='block'},true);
+ let raf=0,lastX=0;
+ const live=()=>{raf=0;if(!rz)return;const dx=(lastX-rz.x)/rz.z;if(Math.abs(dx)>2)moved=true;const w=Math.round(Math.min(600,Math.max(36,rz.w+dx)));let idxs=rz.idxs;const cg=$('#cg').children;let tot=0;idxs.forEach(i=>{CWM[COLS[i].k]=w;if(cg[i+1])cg[i+1].style.width=w+'px'});for(let i=0;i<COLS.length;i++)tot+=colW(COLS[i]);cg[0].parentNode.style.width=(46/rz.z+tot)+'px';const r=rz.t.getBoundingClientRect();gd.style.transform='translateX('+r.right+'px)'};
+ document.addEventListener('mousemove',e=>{if(!rz)return;lastX=e.clientX;if(!raf)raf=requestAnimationFrame(live)});
+ document.addEventListener('mouseup',()=>{if(!rz)return;if(raf){cancelAnimationFrame(raf);live()}rz=null;fitCols();document.body.classList.remove('rzing');gd.style.display='none';save();setTimeout(()=>{moved=false},50)});
  th.addEventListener('click',e=>{if(moved||edge(e)){e.stopImmediatePropagation();e.preventDefault()}},true);
- th.addEventListener('dblclick',e=>{if(edge(e)){cws=1;apply();try{localStorage.setItem('ledger-cw',cws)}catch(x){}}},true)}
+ let hs=null,hmoved=false;
+ th.addEventListener('mousedown',e=>{if(e.button!==0||edge(e))return;const t=e.target.closest('tr.hh th, tr.hb th');if(!t||t.classList.contains('rh'))return;const cells=[...t.parentElement.children],i=cells.indexOf(t)-1;if(i<0||i>=COLS.length)return;hs={c0:i,x:e.clientX,y:e.clientY};hmoved=false},true);
+ document.addEventListener('mousemove',e=>{if(!hs||rz)return;if(!hmoved&&Math.abs(e.clientX-hs.x)+Math.abs(e.clientY-hs.y)<5)return;if(!hmoved){hmoved=true;try{closeEd()}catch(x){}}
+  const el=document.elementFromPoint(e.clientX,e.clientY);let c=hs.c0,r=vis.length-1;
+  const td=el&&el.closest&&el.closest('td[data-c]');
+  if(td){c=+td.dataset.c;r=td.parentElement.sectionRowIndex}else{const h=el&&el.closest&&el.closest('#th tr th');if(h&&!h.classList.contains('rh')){const k=[...h.parentElement.children].indexOf(h)-1;if(k>=0&&k<COLS.length)c=k}}
+  anc={r:0,c:hs.c0};act={r:Math.max(0,Math.min(r,vis.length-1)),c};paint()});
+ document.addEventListener('mouseup',()=>{if(!hs)return;hs=null;if(hmoved){try{W.focus({preventScroll:true})}catch(x){}setTimeout(()=>{hmoved=false},50)}});
+ th.addEventListener('click',e=>{if(hmoved){e.stopImmediatePropagation();e.preventDefault()}},true);
+ th.addEventListener('dblclick',e=>{const t=edge(e);if(t){e.stopPropagation();fit(t)}},true)}
 {const apply=r=>{document.body.dataset.role=r||'';renderTng();$('#login').hidden=!!r;$('#who').textContent=r?(r==='cs'?'CS':'Admin'):''};
  const r=window.__ROLE||null;apply(r);if(!r)setTimeout(()=>$('#lg-id').focus(),50);
  $('#lg-f').addEventListener('submit',async e=>{e.preventDefault();const id=$('#lg-id').value.trim().toLowerCase(),pw=$('#lg-pw').value;if(!id||!pw)return;
    const btn=$('#lg-f button');btn.disabled=true;$('#lg-err').textContent='';
    try{const {error}=await SB.auth.signInWithPassword({email:id+'@ledger.app',password:pw});
      if(error){$('#lg-err').textContent='Wrong ID or password.';$('#lg-pw').value='';$('#lg-pw').focus();btn.disabled=false;return}
-     try{await SB.rpc('claim_session')}catch(e){}
+     try{const c=await SB.rpc('claim_session');if(c&&c.data===false){await SB.auth.signOut();$('#lg-err').textContent='This account is already signed in on another device.';$('#lg-pw').value='';btn.disabled=false;return}}catch(e){}
      location.reload()}catch(x){$('#lg-err').textContent='Cannot connect. Check internet.';btn.disabled=false}});
  $('#lgo').onclick=async()=>{try{await SB.auth.signOut()}catch(e){}try{localStorage.removeItem(KEY)}catch(e){}location.reload()}}
 const dayList=()=>[...new Set([...Object.keys(S.days).filter(k=>(S.days[k].rows.length||S.days[k].keep||(S.days[k].adds||[]).length)),S.date])].sort();
@@ -2889,6 +2910,7 @@ html body #app .tot.kpi .kg>div:has(#w-pl){order:6}
 <style id="kpi-swap-lines">@media(min-width:701px){html body #app .tot.kpi .kg>div:has(#w-net){border-right:1px solid rgba(255,255,255,.314)!important}html body #app .tot.kpi .kg>div:has(#w-pl){border-right:0!important}}</style>
 <style id="promo-toggle-css">
 body.promo-off .pc,body.promo-off #t .pc{display:none!important}
+@media(max-width:700px){html body #app .pc,html body #app #t .pc{display:none!important}}
 #ptog{display:inline-flex;align-items:center;gap:7px;cursor:pointer;white-space:nowrap}
 #ptog .sw{position:relative;width:28px;height:16px;border-radius:999px;background:#b8c7d6;transition:background .2s;flex:none}
 #ptog .sw::after{content:'';position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0003;transition:transform .2s}
@@ -3340,8 +3362,8 @@ var n=0,t=setInterval(async function(){n++;if(n>150){clearInterval(t);box.textCo
 },80)}catch(e){}})();</script>
 <script id="one-device">(function(){try{
 try{if(sessionStorage.getItem('kicked')){sessionStorage.removeItem('kicked');var w=0,tt=setInterval(function(){var e=document.getElementById('lg-err'),l=document.getElementById('login');if(e&&l&&!l.hidden){clearInterval(tt);e.textContent='This account was signed in on another device.'}if(++w>100)clearInterval(tt)},100)}}catch(e){}
-var busy=false;async function chk(){if(busy||window.__ROLE!=='cs'||!window.SB||document.hidden)return;busy=true;
- try{var r=await window.SB.rpc('session_ok');var bad=r.data===false||(r.error&&(r.error.status===401||/jwt|session/i.test(r.error.message||'')));
+var busy=false;async function chk(){if(busy||window.__ROLE!=='cs'||!window.SB)return;busy=true;
+ try{var r=await window.SB.rpc('session_ok');if(r.error){try{await window.SB.auth.refreshSession()}catch(e){}r=await window.SB.rpc('session_ok')}var bad=r.data===false;
   if(bad){try{sessionStorage.setItem('kicked','1')}catch(e){}try{await window.SB.auth.signOut()}catch(e){}location.reload()}}catch(e){}
  busy=false}
 setInterval(chk,15000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});
