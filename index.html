@@ -3326,15 +3326,16 @@ html:not([data-neon="1"]) body #biz .bz-item .ic svg{stroke:#ffd9d9!important}
 <script id="admin-home-list">document.addEventListener('click',function(e){if(window.__ROLE!=='admin')return;var t=e.target.closest&&e.target.closest('#tb-home');if(!t||!window.__showCsList)return;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();window.__showCsList()},true);</script>
 <style id="tabs-month-only">#tabs .tb.oth{display:none!important}</style>
 <script id="quick-link">(function(){try{
-var seg=(location.pathname.split('/')[1]||'').trim();
-if(!seg||/\./.test(seg)||!/^[A-Za-z0-9_-]{2,40}$/.test(seg))return;
-var pw=decodeURIComponent((location.hash||'').slice(1));
-if(location.hash){try{history.replaceState(null,'',location.pathname)}catch(e){}}
-var n=0,t=setInterval(function(){n++;if(n>200){clearInterval(t);return}
- var lg=document.getElementById('login'),id=document.getElementById('lg-id'),p=document.getElementById('lg-pw'),f=document.getElementById('lg-f');
- if(!lg||lg.hidden||!id||!p||!f)return;clearInterval(t);
- id.value=seg;
- if(pw){p.value=pw;pw='';if(f.requestSubmit)f.requestSubmit();else f.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}))}else p.focus();
+var m=location.pathname.match(/^\/go\/([a-f0-9]{12,128})\/?$/);if(!m)return;var k=m[1];
+try{history.replaceState(null,'','/')}catch(e){}
+var box=document.createElement('div');box.style.cssText='position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:#0b1f3f;color:#fff;font:600 15px system-ui,sans-serif';box.textContent='Signing in…';document.body.appendChild(box);
+var n=0,t=setInterval(async function(){n++;if(n>150){clearInterval(t);box.textContent='Cannot connect.';return}
+ if(!window.SB)return;clearInterval(t);
+ try{var r=await fetch('https://kdjyumzrocancgtppbil.supabase.co/functions/v1/quick-login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({k:k})});
+  var j=await r.json();if(!j.token_hash){box.textContent='This link is no longer valid.';return}
+  var o=await window.SB.auth.verifyOtp({token_hash:j.token_hash,type:'magiclink'});
+  if(o.error){box.textContent='Sign-in failed.';return}
+  location.replace('/')}catch(e){box.textContent='Cannot connect.'}
 },80)}catch(e){}})();</script>
 </body>
 </html>
