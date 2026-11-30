@@ -860,7 +860,7 @@ thead tr.hh th{height:34px!important}thead tr.hb th{height:30px!important}
 .lg-err{color:#ff8a8a!important;min-height:1em;margin:0!important;font-size:13px!important}
 .lg-card .btn{height:44px!important;justify-content:center;font-size:15px!important;border-radius:12px!important}
 .who{font-size:12px;font-weight:800;color:#ffd76a;background:#ffd21f1a;border:1px solid #ffd21f44;border-radius:999px;padding:3px 10px;white-space:nowrap}.who:empty{display:none}
-body[data-role=cs] #tng .x,body[data-role=cs] #tadd,body[data-role=cs] #apb,body[data-role=cs] #edn{display:none!important}
+body[data-role=cs] #tng .x,body[data-role=cs] #tadd,body[data-role=cs] #edn{display:none!important}
 .csv2 .cs-t tr.cl th{padding:6px 16px!important;font-size:11px!important;color:#5c6b9e!important;background:#0b1433!important;position:static!important;cursor:default!important}
 .csv2 .cs-t th:nth-child(n+4),.csv2 .cs-t td:nth-child(n+4){text-align:right!important}
 .csv2 .cs-t td b.neg{color:#ff8a8a!important}.csv2 .cs-t td b.pos{color:#5ff0a0!important}
@@ -1852,6 +1852,7 @@ $('#cs-t').addEventListener('click',e=>{const th=e.target.closest('[data-cs]');i
    const btn=$('#lg-f button');btn.disabled=true;$('#lg-err').textContent='';
    try{const {error}=await SB.auth.signInWithPassword({email:id+'@ledger.app',password:pw});
      if(error){$('#lg-err').textContent='Wrong ID or password.';$('#lg-pw').value='';$('#lg-pw').focus();btn.disabled=false;return}
+     try{await SB.rpc('claim_session')}catch(e){}
      location.reload()}catch(x){$('#lg-err').textContent='Cannot connect. Check internet.';btn.disabled=false}});
  $('#lgo').onclick=async()=>{try{await SB.auth.signOut()}catch(e){}try{localStorage.removeItem(KEY)}catch(e){}location.reload()}}
 const dayList=()=>[...new Set([...Object.keys(S.days).filter(k=>(S.days[k].rows.length||S.days[k].keep||(S.days[k].adds||[]).length)),S.date])].sort();
@@ -3337,5 +3338,14 @@ var n=0,t=setInterval(async function(){n++;if(n>150){clearInterval(t);box.textCo
   if(o.error){box.textContent='Sign-in failed.';return}
   location.replace('/')}catch(e){box.textContent='Cannot connect.'}
 },80)}catch(e){}})();</script>
+<script id="one-device">(function(){try{
+try{if(sessionStorage.getItem('kicked')){sessionStorage.removeItem('kicked');var w=0,tt=setInterval(function(){var e=document.getElementById('lg-err'),l=document.getElementById('login');if(e&&l&&!l.hidden){clearInterval(tt);e.textContent='This account was signed in on another device.'}if(++w>100)clearInterval(tt)},100)}}catch(e){}
+var busy=false;async function chk(){if(busy||window.__ROLE!=='cs'||!window.SB||document.hidden)return;busy=true;
+ try{var r=await window.SB.rpc('session_ok');var bad=r.data===false||(r.error&&(r.error.status===401||/jwt|session/i.test(r.error.message||'')));
+  if(bad){try{sessionStorage.setItem('kicked','1')}catch(e){}try{await window.SB.auth.signOut()}catch(e){}location.reload()}}catch(e){}
+ busy=false}
+setInterval(chk,15000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});
+}catch(e){}})();</script>
+<style id="cs-hide-filters">body[data-role=cs] #nsb,body[data-role=cs] #ngb{display:none!important}</style>
 </body>
 </html>
