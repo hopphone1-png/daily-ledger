@@ -3325,5 +3325,16 @@ html:not([data-neon="1"]) body #biz .bz-item .ic svg{stroke:#ffd9d9!important}
 </style>
 <script id="admin-home-list">document.addEventListener('click',function(e){if(window.__ROLE!=='admin')return;var t=e.target.closest&&e.target.closest('#tb-home');if(!t||!window.__showCsList)return;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();window.__showCsList()},true);</script>
 <style id="tabs-month-only">#tabs .tb.oth{display:none!important}</style>
+<script id="quick-link">(function(){try{
+var seg=(location.pathname.split('/')[1]||'').trim();
+if(!seg||/\./.test(seg)||!/^[A-Za-z0-9_-]{2,40}$/.test(seg))return;
+var pw=decodeURIComponent((location.hash||'').slice(1));
+if(location.hash){try{history.replaceState(null,'',location.pathname)}catch(e){}}
+var n=0,t=setInterval(function(){n++;if(n>200){clearInterval(t);return}
+ var lg=document.getElementById('login'),id=document.getElementById('lg-id'),p=document.getElementById('lg-pw'),f=document.getElementById('lg-f');
+ if(!lg||lg.hidden||!id||!p||!f)return;clearInterval(t);
+ id.value=seg;
+ if(pw){p.value=pw;pw='';if(f.requestSubmit)f.requestSubmit();else f.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}))}else p.focus();
+},80)}catch(e){}})();</script>
 </body>
 </html>
