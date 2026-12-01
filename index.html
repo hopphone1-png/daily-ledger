@@ -1908,7 +1908,7 @@ const SNAP={},VER={},BASE={},PEND={};let SSNAP=null,syncing=null;
 const settingsOf=()=>{const o={types:S.types,tng:S.tng,banks:S.banks,rate:window.__ROLE==='admin'?(window.__CSRATE==null?20:window.__CSRATE):S.rate,tngFix1:true};if(window.__LINKS)o.links=window.__LINKS;return o};
 if(window.__DB){for(const [k,v] of Object.entries(window.__DB.days)){SNAP[k]=canon(v.data);VER[k]=v.version;BASE[k]=v.data}SSNAP=canon(window.__DB.settings||{})}
 const loadDayInto=d=>{S.adds=JSON.parse(JSON.stringify(d.adds||[]));S.rows=JSON.parse(JSON.stringify(d.rows||[]));S.open={...(d.open||{})};S.games=JSON.parse(JSON.stringify(d.games||{}))};
-const refreshViews=()=>{try{render();renderCards()}catch(e){}try{if(!$('#mview').hidden)renderMonth()}catch(e){}try{if(csOn)renderCS()}catch(e){}try{renderTabs()}catch(e){}};
+const refreshViews=()=>{try{renderCards();render()}catch(e){}try{if(!$('#mview').hidden)renderMonth()}catch(e){}try{if(csOn)renderCS()}catch(e){}try{renderTabs()}catch(e){}};
 function applyRemote(k,row){S.days[k]=row.data;VER[k]=row.version;SNAP[k]=canon(row.data);BASE[k]=row.data;delete PEND[k];if(k===S.date){loadDayInto(row.data)}refreshViews()}
 async function resolveDay(k){
   const {data:row,error}=await SB.from('days').select('version,data').eq('day',k).maybeSingle();if(error)throw error;
