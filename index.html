@@ -1523,7 +1523,7 @@ function setv(vi,c,raw){const row=S.rows[vis[vi]],col=COLS[c];let v=parse(col,ra
 
 function stash(){if(!S.date)return;let n=S.rows.length;while(n&&blank(S.rows[n-1]))n--;const rows=S.rows.slice(0,n);
   const keep=S.days[S.date]?.keep||S.date===S.kd;if(!n&&!keep&&!S.adds.length){delete S.days[S.date];return}S.days[S.date]={rows,open:S.open,games:S.games,adds:S.adds,...(keep?{keep:true}:{})}}
-function closeOf(d){const o={};BANKS.forEach(([k])=>o[k]=Math.round(((Number(d.open?.[k])||0)+(d.rows||[]).reduce((a,r)=>a+(typeof r[k]==='number'?r[k]:0),0))*100)/100);return o}
+function closeOf(d){const o={};BANKS.forEach(([k])=>o[k]=Math.round(((Number(d.open?.[k])||0)+(d.rows||[]).reduce((a,r)=>a+(typeof r[k]==='number'?r[k]:0),0)-feeOfRows(d.rows,k))*100)/100);return o}
 function switchDay(nd){if(!nd||nd===S.date){$('#date').value=S.date||'';return}closeEd();stash();
   let d=S.days[nd],fresh=!d;
   if(!d){const keys=Object.keys(S.days).sort(),prev=keys.filter(x=>x<nd).pop(),p=S.days[prev]||S.days[keys.find(x=>x>nd)]||{rows:[],open:{},games:{}};
