@@ -1873,7 +1873,7 @@ $('#cs-t').addEventListener('click',e=>{const th=e.target.closest('[data-cs]');i
    const btn=$('#lg-f button');btn.disabled=true;$('#lg-err').textContent='';
    try{const {error}=await SB.auth.signInWithPassword({email:id+'@ledger.app',password:pw});
      if(error){$('#lg-err').textContent='Wrong ID or password.';$('#lg-pw').value='';$('#lg-pw').focus();btn.disabled=false;return}
-     try{const c=await SB.schema('public').rpc('claim_session');if(c&&c.data===false){await SB.auth.signOut();$('#lg-err').textContent='This account is already signed in on another device.';$('#lg-pw').value='';btn.disabled=false;return}}catch(e){}
+     try{const mb=await SB.rpc('can_use');if(mb&&mb.data===false){await SB.auth.signOut({scope:'local'});$('#lg-err').textContent='This ID is for GO88 only. It cannot be used here.';$('#lg-pw').value='';btn.disabled=false;return}}catch(e){} try{const c=await SB.schema('public').rpc('claim_session');if(c&&c.data===false){await SB.auth.signOut({scope:'local'});$('#lg-err').textContent='This account is already signed in on another device.';$('#lg-pw').value='';btn.disabled=false;return}}catch(e){}
      location.reload()}catch(x){$('#lg-err').textContent='Cannot connect. Check internet.';btn.disabled=false}});
  $('#lgo').onclick=async()=>{try{await SB.auth.signOut()}catch(e){}try{localStorage.removeItem(KEY)}catch(e){}location.reload()}}
 const dayList=()=>[...new Set([...Object.keys(S.days).filter(k=>(S.days[k].rows.length||S.days[k].keep||(S.days[k].adds||[]).length)),S.date])].sort();
@@ -1971,14 +1971,14 @@ if(window.__ROLE){art={publish:()=>syncDB()};status()}
   const {data:{session}}=await SB.auth.getSession();
   if(session){
    const [pr,st,dy]=await Promise.all([SB.schema('public').from('profiles').select('role,login').eq('user_id',session.user.id).maybeSingle(),SB.from('settings').select('data').eq('id',1).maybeSingle(),SB.from('days').select('day,data,version')]);
-   if(pr.data&&!st.error&&!dy.error){
+   if(pr.data&&!st.error&&!dy.error&&!(await (async()=>{try{const mb=await SB.rpc('can_use');return !!(mb&&mb.data===false)}catch(e){return false}})())){
     const cfg=(st.data&&st.data.data)||{},days={},db={};
     (dy.data||[]).forEach(r=>{days[r.day]=r.data;db[r.day]={data:r.data,version:r.version}});
     const keys=Object.keys(days).sort(),last=keys[keys.length-1]||iso(),cur=days[last]||{rows:[],open:{},games:{},adds:[]};
     state={savedAt:Date.now(),date:last,sample:false,open:cur.open||{},types:cfg.types||[],tng:cfg.tng||[],rows:JSON.parse(JSON.stringify(cur.rows||[])),games:cur.games||{},banks:cfg.banks||null,days:JSON.parse(JSON.stringify(days)),tngFix1:true,adds:cur.adds||[],rate:pr.data.role==='admin'?18:(cfg.rate==null?20:cfg.rate),editedAt:0};window.__CSRATE=cfg.rate==null?20:cfg.rate;
     if(!state.banks)delete state.banks;
     window.__ROLE=pr.data.role;window.__UID=session.user.id;window.__DB={days:db,settings:cfg};window.__LINKS=cfg.links||null;
-   }else{await SB.auth.signOut()}
+   }else{await SB.auth.signOut({scope:'local'})}
   }
  }catch(e){console.error(e)}
  document.getElementById('state').textContent=JSON.stringify(state);
@@ -3364,10 +3364,14 @@ var n=0,t=setInterval(async function(){n++;if(n>150){clearInterval(t);box.textCo
 try{if(sessionStorage.getItem('kicked')){sessionStorage.removeItem('kicked');var w=0,tt=setInterval(function(){var e=document.getElementById('lg-err'),l=document.getElementById('login');if(e&&l&&!l.hidden){clearInterval(tt);e.textContent='This account was signed in on another device.'}if(++w>100)clearInterval(tt)},100)}}catch(e){}
 var busy=false;async function chk(){if(busy||window.__ROLE!=='cs'||!window.SB)return;busy=true;
  try{var r=await window.SB.schema('public').rpc('session_ok');if(r.error){try{await window.SB.auth.refreshSession()}catch(e){}r=await window.SB.schema('public').rpc('session_ok')}var bad=r.data===false;
-  if(bad){try{sessionStorage.setItem('kicked','1')}catch(e){}try{await window.SB.auth.signOut()}catch(e){}location.reload()}}catch(e){}
+  if(bad){try{sessionStorage.setItem('kicked','1')}catch(e){}try{await window.SB.auth.signOut({scope:'local'})}catch(e){}location.reload()}}catch(e){}
  busy=false}
 setInterval(chk,15000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});
 }catch(e){}})();</script>
+<style id="neon-dlg-fix">html[data-neon="1"] body .dlg .fld,html[data-neon="1"] body .dlg input:not([type=color]):not([type=checkbox]):not([type=radio]),html[data-neon="1"] body .dlg select,html[data-neon="1"] body .dlg textarea{background:var(--n-card2,#1D282C)!important;color:var(--n-tx,#fff)!important;-webkit-text-fill-color:var(--n-tx,#fff)!important;border:1px solid var(--n-bd,rgba(176,184,188,.15))!important;color-scheme:dark!important}
+html[data-neon="1"] body .dlg input::placeholder,html[data-neon="1"] body .dlg textarea::placeholder{color:var(--n-sub,#B0B8BC)!important;-webkit-text-fill-color:var(--n-sub,#B0B8BC)!important;opacity:1}
+html[data-neon="1"] body .dlg .btn:not(.go):not(.pri){background:var(--n-card2,#1D282C)!important;color:var(--n-tx,#fff)!important;-webkit-text-fill-color:var(--n-tx,#fff)!important;border:1px solid var(--n-bd,rgba(176,184,188,.15))!important}
+html[data-neon="1"] body .dlg .nr .x{color:var(--n-sub,#B0B8BC)!important}</style>
 <style id="cs-hide-filters">body[data-role=cs] #nsb,body[data-role=cs] #ngb{display:none!important}</style>
 <script id="day-lock">(function(){try{
 var T=null;function toast(t){var e=document.getElementById('toast');if(!e)return;if(T)return;e.textContent=t;e.classList.add('on');T=setTimeout(function(){e.classList.remove('on');T=null},1800)}
