@@ -1513,7 +1513,8 @@ function summary(){let all=0,allOpen=0;const sum={},n={};NUMK.forEach(k=>{sum[k]
   {const L=[...new Set([...Object.keys(S.days).filter(k=>(S.days[k].rows.length||S.days[k].keep||(S.days[k].adds||[]).length)),S.date])].sort();$('#dprev').classList.toggle('off',!L.some(x=>x<S.date));$('#dnext').classList.toggle('off',!L.some(x=>x>S.date))}
   const nD=new Set([...Object.keys(S.days).filter(k=>(S.days[k].rows.length||S.days[k].keep||(S.days[k].adds||[]).length)),...(used?[S.date]:[])]).size;renderTabs();
   $('#smp').textContent=(nD?'· '+nD+(nD>1?' days':' day')+' with records ':'')+(S.sample?'· Sample data from your screenshot, type over it':'');$('#date').value=S.date||''}
-function go(r,c,ext){if(r>=vis.length){S.rows.push({});render()}act={r:Math.max(0,Math.min(r,vis.length-1)),c:Math.max(0,Math.min(c,COLS.length-1))};if(!ext)anc={...act};paint();reveal(cell(act.r,act.c))}
+function LC(){let m=COLS.length-1;while(m>0&&COLS[m].ro)m--;return m}
+function go(r,c,ext){if(r>=vis.length){S.rows.push({});render()}act={r:Math.max(0,Math.min(r,vis.length-1)),c:Math.max(0,Math.min(c,LC()))};if(!ext)anc={...act};paint();reveal(cell(act.r,act.c))}
 function reveal(td){if(!td)return;const w=document.getElementById('wrap');if(!w||(w.scrollHeight<=w.clientHeight+1&&w.scrollWidth<=w.clientWidth+1)){td.scrollIntoView({block:'nearest',inline:'nearest'});return}const th=w.querySelector('thead'),hh=th?th.getBoundingClientRect().height:0,fc=w.querySelector('tbody td:first-child'),lw=fc?fc.getBoundingClientRect().width:0,wr=w.getBoundingClientRect(),tr=td.getBoundingClientRect(),sb=w.offsetHeight-w.clientHeight,sr=w.offsetWidth-w.clientWidth,top=wr.top+hh+6,bot=wr.bottom-sb-6,left=wr.left+lw+6,right=wr.right-sr-6;if(tr.top<top)w.scrollTop-=top-tr.top;else if(tr.bottom>bot)w.scrollTop+=tr.bottom-bot;if(tr.left<left)w.scrollLeft-=left-tr.left;else if(tr.right>right)w.scrollLeft+=tr.right-right}
 const tngIn=txt=>{const w=String(txt||'').toLowerCase().split(/[^a-z0-9\u4e00-\u9fff]+/).filter(Boolean);if(!w.includes('tng'))return null;const t=S.tng.find(t=>t.n&&w.includes(t.n.toLowerCase()));return t?t.n:null};
 const fmtT=x=>{const s=String(x??'').trim(),m=s.match(/^(\d{1,2})[.:]?(\d{2})$/);if(!m||+m[1]>23||+m[2]>59)return s;return m[1].padStart(2,'0')+'.'+m[2]};
@@ -1546,7 +1547,7 @@ function donePick(val){if(!pk)return;const{r,c,mv}=pk;pk=null;hideMenu();
   if(mv)go(r+mv[0],c+mv[1]);else paint();$('#wrap').focus({preventScroll:true})}
 function afterCommit(mv){if(needPick(act.r,act.c)&&!tngIn(S.rows[vis[act.r]].remark))openPick(act.r,act.c,mv);else go(act.r+mv[0],act.c+mv[1])}
 function filled(r,c){const v=S.rows[vis[r]]?.[COLS[c].k];return v!==''&&v!=null}
-function jump(r,c,dr,dc){const R=vis.length-1,C=COLS.length-1,inb=(r,c)=>r>=0&&r<=R&&c>=0&&c<=C;
+function jump(r,c,dr,dc){const R=vis.length-1,C=LC(),inb=(r,c)=>r>=0&&r<=R&&c>=0&&c<=C;
   let nr=r+dr,nc=c+dc;if(!inb(nr,nc))return[r,c];
   if(filled(r,c)&&filled(nr,nc)){while(inb(nr+dr,nc+dc)&&filled(nr+dr,nc+dc)){nr+=dr;nc+=dc}return[nr,nc]}
   while(inb(nr,nc)&&!filled(nr,nc)){nr+=dr;nc+=dc}
@@ -1573,7 +1574,7 @@ function paste(text){const lines=text.replace(/\r/g,'').replace(/\n$/,'').split(
   const g=rng(),single=lines.length===1&&lines[0].length===1;
   if(single){for(let r=g.r1;r<=g.r2;r++)for(let c=g.c1;c<=g.c2;c++)setv(r,c,lines[0][0])}
   else lines.forEach((cells,i)=>{let vi=act.r+i;if(vi>=vis.length){if(q)return;S.rows.push({});vis.push(S.rows.length-1)}cells.forEach((v,j)=>{if(act.c+j<COLS.length)setv(vi,act.c+j,v)})});
-  if(!single){anc={...act};act={r:Math.min(act.r+lines.length-1,vis.length-1),c:Math.min(act.c+lines[0].length-1,COLS.length-1)}}
+  if(!single){anc={...act};act={r:Math.min(act.r+lines.length-1,vis.length-1),c:Math.min(act.c+lines[0].length-1,LC())}}
   touch();render();toast('Pasted '+lines.length+' rows')}
 function delRows(){const g=rng(),ids=new Set(vis.slice(g.r1,g.r2+1));snap();S.rows=S.rows.filter((r,i)=>!ids.has(i));touch();render();toast('Deleted '+ids.size+' rows')}
 function undoDo(from,to){if(!from.length)return;closeEd();auditBase=null;const e=from.pop(),ent=typeof e==='string'?{rows:e,pos:null}:e;to.push({rows:JSON.stringify(S.rows),pos:ent.pos||curPos()});S.rows=JSON.parse(ent.rows);touch();render();
@@ -1616,7 +1617,7 @@ $('#ngb').onclick=()=>{closeEd();onlyNeg=!onlyNeg;$('#ngb').classList.toggle('on
 $('#nsb').onclick=()=>{closeEd();onlyNS=!onlyNS;$('#nsb').classList.toggle('on',onlyNS);$('#nsb').textContent=onlyNS?'Show all rows':'Not sale only';act={r:0,c:act.c};anc={...act};render()};
 const W=$('#wrap');
 W.addEventListener('mousedown',e=>{if(pk&&Date.now()-pk.t>80)donePick();const td=e.target.closest('td[data-c]');const rh=e.target.closest('td[data-row]');
-  if(rh){closeEd();const r=+rh.dataset.row;if(e.shiftKey)act={r,c:COLS.length-1};else{anc={r,c:0};act={r,c:COLS.length-1}}paint();drag=false;e.preventDefault();W.focus({preventScroll:true});return}
+  if(rh){closeEd();const r=+rh.dataset.row;if(e.shiftKey)act={r,c:LC()};else{anc={r,c:0};act={r,c:LC()}}paint();drag=false;e.preventDefault();W.focus({preventScroll:true});return}
   if(!td||e.target.classList.contains('ed'))return;closeEd();const r=+td.dataset.v,c=+td.dataset.c;
   if(e.target.closest('[data-tg]')){go(r,c);openPick(r,c,null);e.preventDefault();e.stopPropagation();return}
   if(e.target.closest('[data-dd]')){go(r,c);edit(null,false);showMenu(true);e.preventDefault();return}
@@ -1647,16 +1648,16 @@ document.addEventListener('keydown',e=>{
   else if(e.altKey&&k==='ArrowDown'&&COLS[act.c].sel){e.preventDefault();edit(null,false)}
   else if(mv){e.preventDefault();if(mod){const p=jump(act.r,act.c,mv[0],mv[1]);go(p[0],p[1],e.shiftKey)}else go(act.r+mv[0],act.c+mv[1],e.shiftKey)}
   else if(mod&&k==='Home'){e.preventDefault();go(0,0,e.shiftKey)}
-  else if(mod&&k==='End'){e.preventDefault();let lr=0;vis.forEach((ri,vi)=>{if(!blank(S.rows[ri]))lr=vi});go(lr,COLS.length-1,e.shiftKey)}
+  else if(mod&&k==='End'){e.preventDefault();let lr=0;vis.forEach((ri,vi)=>{if(!blank(S.rows[ri]))lr=vi});go(lr,LC(),e.shiftKey)}
   else if(k==='Home'){e.preventDefault();go(act.r,0,e.shiftKey)}
-  else if(k==='End'){e.preventDefault();go(act.r,COLS.length-1,e.shiftKey)}
+  else if(k==='End'){e.preventDefault();go(act.r,LC(),e.shiftKey)}
   else if(k==='Enter'){e.preventDefault();if(e.shiftKey)go(act.r-1,act.c);else edit(null,false)}
   else if(k==='F2'){e.preventDefault();edit(null,false)}
   else if(k==='Tab'){e.preventDefault();go(act.r,act.c+(e.shiftKey?-1:1))}
   else if(k==='Delete'||k==='Backspace'){e.preventDefault();clearR()}
   else if(mod&&k.toLowerCase()==='z'){e.preventDefault();e.shiftKey?undoDo(redo,undo):undoDo(undo,redo)}
   else if(mod&&k.toLowerCase()==='y'){e.preventDefault();undoDo(redo,undo)}
-  else if(mod&&k.toLowerCase()==='a'){e.preventDefault();anc={r:0,c:0};act={r:vis.length-1,c:COLS.length-1};paint()}
+  else if(mod&&k.toLowerCase()==='a'){e.preventDefault();anc={r:0,c:0};act={r:vis.length-1,c:LC()};paint()}
   else if(k.length===1&&!mod&&!e.altKey){e.preventDefault();edit(k,true)}});
 const gridOwns=()=>!ed&&(document.activeElement===W||document.activeElement===document.body);
 document.addEventListener('copy',e=>{if(!gridOwns())return;e.clipboardData.setData('text/plain',tsv(rng()));e.preventDefault();toast('Copied')});
@@ -1694,7 +1695,7 @@ $('#nn-yes').onclick=()=>{NB.forEach(b=>b.name=b.name.trim().toUpperCase());NG.f
   snap();const keep=new Set(NB.map(b=>b.id));S.banks.forEach(b=>{if(!keep.has(b.id)){S.rows.forEach(r=>delete r[b.id]);delete S.open[b.id]}});
   S.banks=NB.map(b=>({id:b.id,name:b.name.trim(),c:b.c}));NB.forEach(b=>{if(b.open!=null)S.open[b.id]=b.open;else delete S.open[b.id]});
   const games={};NG.forEach(g=>{const nm=g.name.trim();if(!nm)return;if(g.old!=null&&g.old!==nm){S.rows.forEach(r=>{if(r.type===g.old)r.type=nm})}games[nm]={...(g.old!=null&&S.games[g.old]||{}),open:g.open}});
-  S.types=gn;S.games=games;S.sample=false;buildCols();renderCards();gk='';act={r:act.r,c:Math.min(act.c,COLS.length-1)};anc={...act};
+  S.types=gn;S.games=games;S.sample=false;buildCols();renderCards();gk='';act={r:act.r,c:Math.min(act.c,LC())};anc={...act};
   $('#nmask').classList.remove('on');touch();render();toast('Saved')};
 const setMini=m=>{$('.hero').classList.toggle('mini',m);$('#tgl').textContent=m?'Show':'Hide';try{localStorage.setItem('ledger-mini',m?'1':'')}catch(e){}};
 try{setMini(!!localStorage.getItem('ledger-mini'))}catch(e){}
@@ -1709,7 +1710,7 @@ $('#nd-no').onclick=()=>$('#ndmask').classList.remove('on');
 $('#nd-yes').onclick=()=>{$('#ndmask').classList.remove('on');switchDay(addDay(S.date||iso(new Date()),1))};
 $('#ddel').onclick=()=>{closeEd();$('#dm-t').textContent='Delete the sheet for '+S.date+'?';$('#dmask').classList.add('on')};
 $('#dm-no').onclick=()=>$('#dmask').classList.remove('on');
-$('#dm-yes').onclick=()=>{const gone=S.date;delete S.days[gone];S.rows=[];$('#dmask').classList.remove('on');
+$('#dm-yes').onclick=()=>{const gone=S.date;delete S.days[gone];S.rows=[];S.adds=[];S.kd=null;$('#dmask').classList.remove('on');
   const L=Object.keys(S.days).filter(k=>(S.days[k].rows.length||S.days[k].keep||(S.days[k].adds||[]).length)).sort(),to=L.filter(x=>x<gone).pop()||L[0];
   if(to)switchDay(to);else{undo=[];redo=[];touch();render()}toast('Deleted sheet '+gone)};
 $('#cpy').onclick=()=>{closeEd();const d=new Date((S.date||iso(new Date()))+'T00:00');const n=new Date(d.getFullYear(),d.getMonth()+1,1);
