@@ -1505,10 +1505,10 @@ function summary(){let all=0,allOpen=0;const sum={},n={};NUMK.forEach(k=>{sum[k]
     const v=document.getElementById('gv-'+i);if(v)v.textContent=money(bal);
     const d=document.getElementById('gd-'+i);if(d){d.textContent=df?((df>0?'+':'−')+money(Math.abs(df))+' today'):'no change';d.className=df>0?'up':df<0?'dn':''}});
   $('#g-all').textContent=money(gAll);{let go=0;S.types.forEach(g=>{go+=gBal(S,g)+gSum(S.rows,g)});{const t1=document.getElementById('ho-gt'),t2=document.getElementById('hb-gt');if(t1)t1.textContent=money(go);if(t2)t2.textContent=money(gAll)}const o=document.getElementById('g-oc');if(o)o.textContent=(document.body.dataset.role==='cs'?'Opening ':'开盘 ')+money(go)}{const ap=S.adds.reduce((a,x)=>a+(Number(x.p)||0),0);$('#ap-all').textContent=money(ap);const pu=S.types.reduce((a,g)=>a+gSum(S.rows,g),0);$('#pu-all').textContent=money(pu);const uc=Math.round(pu*(Number(S.rate)||0))/100;$('#uc-all').textContent=money(uc);
-  let dep=0,wd=0;S.rows.forEach(r=>{if(r.type===NS)return;BANKS.forEach(([k])=>{const v=r[k];if(typeof v==='number'){if(v>0)dep+=v;else wd-=v}});if(typeof r.transfer==='number'){if(r.transfer>0)dep+=r.transfer;else wd-=r.transfer}});
+  let dep=0,wd=0;S.rows.forEach(r=>{if(r.type===NS)return;BANKS.forEach(([k])=>{const v=r[k];if(typeof v==='number'){if(v>0)dep+=v;else wd-=v}});/* Transfer column = game credit given or taken back, not money: it never counts as a deposit or withdrawal. Its cost is the upline share, already inside uc. */});
   const wl=dep-wd,net=Math.round((wl-uc-feeOfRows(S.rows))*100)/100,sc=(el,v)=>{el.textContent=money(v);el.style.color=v>0?'#5ff0a0':v<0?'#ff8a8a':''};
   $('#w-dep').textContent=money(dep);
-  {let ti=0,to=0;S.rows.forEach(r=>{if(r.type===NS)return;[...BANKS.map(([k])=>k),'transfer'].forEach(k=>{const v=r[k];if(typeof v==='number'){if(v>0)ti++;else if(v<0)to++}})});
+  {let ti=0,to=0;S.rows.forEach(r=>{if(r.type===NS)return;BANKS.map(([k])=>k).forEach(k=>{const v=r[k];if(typeof v==='number'){if(v>0)ti++;else if(v<0)to++}})});
     $('#w-io').innerHTML=`<span class="ioi">${ti}</span> / <span class="ioo">${to}</span>`}{const u=new Set();S.rows.forEach(r=>{if(r.type===NS)return;const c=cd(r.code).toUpperCase();if(c&&!/^0+$/.test(c))u.add(c)});$('#w-pl').textContent=u.size}$('#w-wd').textContent=money(wd);sc($('#w-wl'),wl);sc($('#w-dw'),wl);sc($('#w-net'),net);S.types.forEach((g,i)=>{const e=document.getElementById('gv-'+i);if(e)e.parentElement.title=g+' · used today '+money(gSum(S.rows,g))})}try{tngLimits()}catch(e){}$('#cnt').textContent=used+' records'+(q?` · ${vis.filter(i=>!blank(S.rows[i])).length} found`:'');
   {const L=[...new Set([...Object.keys(S.days).filter(k=>(S.days[k].rows.length||S.days[k].keep||(S.days[k].adds||[]).length)),S.date])].sort();$('#dprev').classList.toggle('off',!L.some(x=>x<S.date));$('#dnext').classList.toggle('off',!L.some(x=>x>S.date))}
   const nD=new Set([...Object.keys(S.days).filter(k=>(S.days[k].rows.length||S.days[k].keep||(S.days[k].adds||[]).length)),...(used?[S.date]:[])]).size;renderTabs();
@@ -1739,7 +1739,7 @@ const ML={"bd":"Best day","wdy":"Worst day","win":"Profitable days","dz":"days",
 let mvMonth='',mvPer=[],mvDays=0;
 function allDays(){stash();const o={};Object.entries(S.days).forEach(([k,d])=>{if((d.rows||[]).length)o[k]=d});return o}
 function dayStats(d){const rows=d.rows||[];let dep=0,wd=0,ti=0,to=0;const pl=new Set(),bank={},game={};
-  rows.forEach(r=>{[...BANKS.map(([k])=>k),'transfer'].forEach(k=>{const v=r[k];if(typeof v!=='number')return;const b=bank[k]=bank[k]||{i:0,o:0};if(v>0)b.i+=v;else b.o-=v;if(r.type===NS)return;if(v>0){dep+=v;ti++}else if(v<0){wd-=v;to++}});
+  rows.forEach(r=>{[...BANKS.map(([k])=>k),'transfer'].forEach(k=>{const v=r[k];if(typeof v!=='number')return;const b=bank[k]=bank[k]||{i:0,o:0};if(v>0)b.i+=v;else b.o-=v;if(r.type===NS||k==='transfer')return;if(v>0){dep+=v;ti++}else if(v<0){wd-=v;to++}});
     if(r.type===NS)return;const c=cd(r.code).toUpperCase();if(c&&!/^0+$/.test(c))pl.add(c)});
   let pu=0;S.types.forEach(g=>{const x=gSum(rows,g);if(x){game[g]=(game[g]||0)+x;pu+=x}});const uc=Math.round(pu*(Number(S.rate)||0))/100;
   return{dep,wd,ti,to,pl,bank,game,pu,uc,net:Math.round((dep-wd-uc-feeOfRows(rows))*100)/100}}
