@@ -1520,7 +1520,7 @@ const tngIn=txt=>{const w=String(txt||'').toLowerCase().split(/[^a-z0-9\u4e00-\u
 const fmtT=x=>{const s=String(x??'').trim(),m=s.match(/^(\d{1,2})[.:]?(\d{2})$/);if(!m||+m[1]>23||+m[2]>59)return s;return m[1].padStart(2,'0')+'.'+m[2]};
 const NS='NOT SALE';
 const listOf=col=>col.k==='tng'?S.tng.map(t=>t.n).filter(Boolean):[...S.types,NS];
-function setv(vi,c,raw){const row=S.rows[vis[vi]],col=COLS[c];if(col.ro)return;let v=parse(col,raw);if(col.k==='type')v=String(v).toUpperCase();if(col.k==='time')v=fmtT(v);if(col.k==='tng'&&v){const hit=listOf(col).find(x=>x.toLowerCase()===String(v).toLowerCase());if(hit)v=hit}if(v===''){delete row[col.k]}else row[col.k]=v;
+function setv(vi,c,raw){const row=S.rows[vis[vi]],col=COLS[c];if(col.ro)return;let v=parse(col,raw);if(col.k==='type')v=String(v).toUpperCase();if(col.k==='time')v=fmtT(v);if(col.k==='tng'&&v){const hit=listOf(col).find(x=>x.toLowerCase()===String(v).toLowerCase());if(hit)v=hit}/* Only an admin may create a new game name by typing it; for anyone else an unknown name is refused and the cell keeps its old value. */if(col.k==='type'&&v&&v!==NS&&!S.types.includes(v)&&window.__ROLE!=='admin'){try{toast('"'+v+'" is not in the game list. Only admin can add a game. 只有管理员能新增游戏')}catch(e){}return}if(v===''){delete row[col.k]}else row[col.k]=v;
   if(col.k==='type'&&v&&v!==NS&&!S.types.includes(v))S.types.push(v);
   if(col.k==='remark'){const hit=tngIn(v);if(hit)row.tng=hit;else if(row.tng)delete row.tng}S.sample=false}
 
