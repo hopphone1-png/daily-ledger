@@ -1631,7 +1631,7 @@ document.addEventListener('keydown',e=>{
   if(mod&&k.toLowerCase()==='s'){e.preventDefault();save();return}
   {const om=document.querySelector('.mask.on');if(om){if(k==='Escape'){e.preventDefault();om.classList.remove('on')}return}}
    if(k==='Escape'&&!pk&&!ed){const mv=$('#mview');if(mv&&!mv.hidden){e.preventDefault();$('#mv-x').click();return}if(csOn){e.preventDefault();closeCS();return}}
-   if(k==='Escape'&&!pk&&!ed&&!/^(INPUT|TEXTAREA|SELECT)$/.test((e.target&&e.target.tagName)||'')){e.preventDefault();const nw=Date.now();if(window.__escT&&nw-window.__escT<2500){window.__escT=0;const lb=$('#lgo');if(lb)lb.click()}else{window.__escT=nw;toast('Press Esc again to sign out')}return}
+   if(k==='Escape'&&!pk&&!ed&&!/^(INPUT|TEXTAREA|SELECT)$/.test((e.target&&e.target.tagName)||'')){e.preventDefault();return}
   if(pk){e.preventDefault();const n=pk.list.length+1;if(k==='ArrowDown'){pk.idx=(pk.idx+1)%n;drawPick()}else if(k==='ArrowUp'){pk.idx=(pk.idx-1+n)%n;drawPick()}
     else if(k==='Enter'||k==='Tab')donePick(pk.list[pk.idx]??'');else if(k==='Escape')donePick();
     else if(k.length===1){const i=pk.list.findIndex(x=>x.toLowerCase().startsWith(k.toLowerCase()));if(i>=0){pk.idx=i;drawPick()}}return}
