@@ -1340,7 +1340,7 @@ const blank=r=>!r||COLS.every(c=>r[c.k]===''||r[c.k]==null);
 function parse(col,raw){const v=String(raw).trim();if(!col.num)return v;if(v==='')return'';
   if(v[0]==='='){const e=v.slice(1);if(/^[\d+\-*/(). ,]+$/.test(e)){try{const n=Function('return ('+e.replace(/,/g,'')+')')();if(isFinite(n))return Math.round(n*100)/100}catch(x){}}return v}
   const n=Number(v.replace(/[,%]/g,''));return isNaN(n)?v:n}
-function ensure(){let t=0;for(let i=S.rows.length-1;i>=0&&blank(S.rows[i]);i--)t++;while(t<25){S.rows.push({});t++}while(S.rows.length<500)S.rows.push({});const used=S.rows.length-t;if(S.rows.length>500&&t>25)S.rows.length=Math.max(500,used+25)}
+function ensure(){let t=0;for(let i=S.rows.length-1;i>=0&&blank(S.rows[i]);i--)t++;while(t<25){S.rows.push({});t++}while(S.rows.length<1000)S.rows.push({});const used=S.rows.length-t;if(S.rows.length>1000&&t>25)S.rows.length=Math.max(1000,used+25)}
 const curPos=()=>{const g=rng();return{ri:vis[g.r1],c:g.c1,ri2:vis[g.r2],c2:g.c2}};
 function snap(){auditBase={d:S.date,j:JSON.stringify(S.rows)};undo.push({rows:JSON.stringify(S.rows),pos:curPos()});if(undo.length>150)undo.shift();redo=[]}
 function touch(){try{auditNow();schedAuto()}catch(e){}dirty=true;S.editedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}status()}
