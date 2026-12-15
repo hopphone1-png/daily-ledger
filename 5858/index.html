@@ -1294,7 +1294,7 @@ html body .csv2 .cs-stats b.neg{color:#fecaca!important}html body .csv2 .cs-stat
 html body .csv2 .cs-wrap{flex:1 1 auto!important;min-height:0!important;overflow:auto!important;margin:10px 10px 0!important;padding-bottom:6px!important;background:transparent!important;border:0!important;box-shadow:none!important;-webkit-overflow-scrolling:touch}
 }</style>
 
-<style id="p5858-brand">.logo,.lg-logo,.cl-brand i{background:linear-gradient(135deg,#22d3ee,#2563eb 55%,#7c3aed)!important}.p58{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:#2563eb;color:#fff;font:800 12px/1.5 system-ui,sans-serif;letter-spacing:.04em;vertical-align:middle}body::before{content:"";position:fixed;top:0;left:0;right:0;height:3px;z-index:99998;background:linear-gradient(90deg,#22d3ee,#2563eb,#7c3aed);pointer-events:none}</style></head>
+<style id="p5858-brand">.logo,.lg-logo,.cl-brand i{background:linear-gradient(135deg,#22d3ee,#2563eb 55%,#7c3aed)!important}.p58{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:#2563eb;color:#fff;font:800 12px/1.5 system-ui,sans-serif;letter-spacing:.04em;vertical-align:middle}body::before{content:"";position:fixed;top:0;left:0;right:0;height:3px;z-index:99998;background:linear-gradient(90deg,#22d3ee,#2563eb,#7c3aed);pointer-events:none}</style><style id="vsp-css">html body #app #t tbody.vsp td{padding:0!important;border:0!important;height:0;background:none!important;box-shadow:none!important;filter:none!important;position:static!important;cursor:default!important}@media(max-width:700px){.vsp{display:none!important}}</style></head>
 <body>
 <div id="app"></div>
 <script id="state" type="application/json">{}</script>
@@ -1467,7 +1467,7 @@ function promoChip(row){const p=PM.get(row);if(!p)return '';
   if(p.full)return row.pd?`<span class="pc ok" title="Bonus ${p.bonus} sent - click to undo">✓ ${p.bonus}</span>`:`<span class="pc go" title="Reached ${p.n}/${p.n} - click when bonus ${p.bonus} is sent">Send ${p.bonus}</span>`;
   return `<span class="pc" title="Package progress">${p.c}/${p.n}</span>`}
 (()=>{const w=document;w.addEventListener('mousedown',e=>{const el=e.target.closest&&e.target.closest('.pc.go,.pc.ok');if(!el)return;if(window.innerWidth<=700)return;e.preventDefault();e.stopPropagation();
-  const td=el.closest('td'),tr=td.parentNode,vi=[...tr.parentNode.children].indexOf(tr),row=S.rows[vis[vi]];if(!row)return;snap();if(row.pd)delete row.pd;else row.pd=1;touch();render()},true)})();
+  const td=el.closest('td'),tr=td.parentNode,vi=WA+[...tr.parentNode.children].indexOf(tr),row=S.rows[vis[vi]];if(!row)return;snap();if(row.pd)delete row.pd;else row.pd=1;touch();render()},true)})();
 const ptOf=r=>{if(!r||r.type===NS)return null;let t=0,h=0;BANKS.forEach(([k])=>{if(typeof r[k]==='number'&&r[k]>0){t+=r[k];h=1}});const pc=typeof r.bonus==='number'?r.bonus:0;return h?Math.round(t*(1+pc/100)*100)/100:null};
 function cellHTML(row,c,vi,ci){const col=COLS[c],v=col.k==='point'?ptOf(row):row[col.k];let inner=esc(fmt(v)),cls=[];if(col.k==='point'){cls.push('n','pt');if(v!=null)cls.push('pos');inner=v==null?'':esc(fmt(v))}
   if(col.c)cls.push('bk');if(col.num){cls.push('n');if(v!==''&&v!=null&&typeof v!=='number')cls.push('bad');else if(typeof v==='number')cls.push(v<0?'neg':'pos')}if(col.k==='transfer'||col.k==='bonus')cls.push('xt');if(col.k==='type'&&v)cls.push('gm');if(col.k==='remark'&&tngIn(v))cls.push('tn');
@@ -1477,20 +1477,48 @@ function cellHTML(row,c,vi,ci){const col=COLS[c],v=col.k==='point'?ptOf(row):row
   if(col.k==='remark'){inner+=promoChip(row)}
   if(col.sel){inner=v===NS?'<span class="nsp">Not sale</span>':v?esc(v):'';inner+=`<svg class="dd" data-dd viewBox="0 0 16 16"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>`}
   return `<td class="${cls.join(' ')}" ${col.c?`style="--c:${col.c}"`:''} data-v="${vi}" data-c="${c}">${inner}</td>`}
+/* ===== Windowed rows (desktop layout): only the rows near the screen exist in the page, the rest is two spacers.
+   Typing, Enter and redraws then cost the same whether the day has 50 rows or 1,500. The phone card layout still draws every row. ===== */
+let WA=0,WB=0,RH=28,winRaf=0,winInit=false,winVirt=null;const VBUF=30;
+const virtOn=()=>{try{return !matchMedia('(max-width:700px)').matches}catch(e){return false}};
+const tzNow=()=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tz'))||1;
+function vsp(id,first){let e=document.getElementById(id);if(!e){e=document.createElement('tbody');e.id=id;e.className='vsp';e.setAttribute('aria-hidden','true');e.innerHTML='<tr><td colspan="99"></td></tr>';const tb=$('#tb');if(first)tb.before(e);else tb.after(e)}return e}
+function rowHTML(vi){const ri=vis[vi];return `<tr class="${S.rows[ri].type===NS?'ns':''}"><td class="rh" data-row="${vi}">${ri+1}</td>${COLS.map((c,ci)=>cellHTML(S.rows[ri],ci,vi)).join('')}</tr>`}
+function winWant(){const n=vis.length;if(!virtOn())return[0,n];const w=$('#wrap'),per=Math.ceil(w.clientHeight/RH)+2,first=Math.max(0,Math.min(Math.floor(w.scrollTop/RH),n-per));let a=Math.max(0,first-VBUF);a-=a%2;return[a,Math.min(n,first+per+VBUF)]}
+function drawWin(a,b){const n=vis.length,tb=$('#tb'),z=tzNow();WA=a;WB=b;winVirt=virtOn();let h='';for(let i=a;i<b;i++)h+=rowHTML(i);tb.innerHTML=h;
+  const top=vsp('vsp-a',true),bot=vsp('vsp-b',false),set=()=>{top.style.display=a?'':'none';bot.style.display=b<n?'':'none';top.firstChild.firstChild.style.height=(a*RH/z)+'px';bot.firstChild.firstChild.style.height=((n-b)*RH/z)+'px'};set();
+  if(winVirt&&b-a>4){const m=tb.getBoundingClientRect().height/(b-a);if(m>6&&Math.abs(m-RH)>.02){RH=m;set()}}
+  if(!winInit){winInit=true;const tick=()=>{if(!winRaf)winRaf=requestAnimationFrame(winTick)};$('#wrap').addEventListener('scroll',tick,{passive:true});addEventListener('resize',tick);
+    try{new MutationObserver(()=>{if(!winRaf)winRaf=requestAnimationFrame(()=>winTick(true))}).observe(document.documentElement,{attributes:true,attributeFilter:['style']})}catch(e){}}}
+function winDraw(){const r0=RH;let[a,b]=winWant();drawWin(a,b);if(Math.abs(RH-r0)>.5){[a,b]=winWant();if(a!==WA||b!==WB)drawWin(a,b)}}
+function winShift(a,b){const tb=$('#tb'),n=vis.length,z=tzNow();
+  while(WA<a&&tb.firstChild){tb.firstChild.remove();WA++}while(WB>b&&tb.lastChild){tb.lastChild.remove();WB--}
+  if(a<WA){let h='';for(let i=a;i<WA;i++)h+=rowHTML(i);tb.insertAdjacentHTML('afterbegin',h);WA=a}
+  if(b>WB){let h='';for(let i=WB;i<b;i++)h+=rowHTML(i);tb.insertAdjacentHTML('beforeend',h);WB=b}
+  const top=vsp('vsp-a',true),bot=vsp('vsp-b',false);top.style.display=a?'':'none';bot.style.display=b<n?'':'none';top.firstChild.firstChild.style.height=(a*RH/z)+'px';bot.firstChild.firstChild.style.height=((n-b)*RH/z)+'px'}
+function winTick(force){winRaf=0;try{if(virtOn()!==winVirt){render();return}if(!winVirt)return;
+  const w=$('#wrap'),first=Math.floor(w.scrollTop/RH),last=first+Math.ceil(w.clientHeight/RH),[a,b]=winWant();
+  if(force===true){if(Math.abs(tzNow()-(winTick.z||tzNow()))<.001){winTick.z=tzNow();return}winTick.z=tzNow();if(ed)commit();winDraw();paint();return}
+  winTick.z=tzNow();if((a===WA&&b===WB)||(first>=WA+8&&last<=WB-8))return;
+  /* the cell being typed in is never rebuilt: rows are only added/removed at the two ends */
+  if(ed&&(ed.r<a||ed.r>=b))commit();
+  if(a<WB&&b>WA)winShift(a,b);else winDraw();paint()}catch(e){console.error(e)}}
+/* make sure visible-row number r is inside the drawn window (jump keys, undo, typing after scrolling away) */
+function seeRow(r){if(!winVirt||r==null||(r>=WA&&r<WB))return;const w=$('#wrap');w.scrollTop=Math.max(0,r*RH-w.clientHeight/2);winDraw()}
 function render(){ensure();PM=promoMap();const ql=q.toLowerCase();
   vis=S.rows.map((r,i)=>i).filter(i=>!onlyNS||S.rows[i].type===NS).filter(i=>!onlyNeg||BANKS.some(([k])=>+S.rows[i][k]<0)).filter(i=>!ql||COLS.some(c=>String(S.rows[i][c.k]??'').toLowerCase().includes(ql)));
   if(sortK&&sortD){const full=vis.filter(i=>!blank(S.rows[i])),emp=vis.filter(i=>blank(S.rows[i]));const has=v=>v!==''&&v!=null;
     full.sort((a,b)=>{const x=S.rows[a][sortK],y=S.rows[b][sortK];if(!has(x)&&!has(y))return a-b;if(!has(x))return 1;if(!has(y))return -1;
       const r=(typeof x==='number'&&typeof y==='number')?x-y:String(x).localeCompare(String(y),undefined,{numeric:true});return (r||a-b)*sortD});vis=full.concat(emp)}
   document.querySelectorAll('[data-sa]').forEach(e=>{e.textContent=e.dataset.sa===sortK&&sortD?(sortD>0?' ▲':' ▼'):''});
-  $('#tb').innerHTML=vis.map((ri,vi)=>`<tr class="${S.rows[ri].type===NS?'ns':''}"><td class="rh" data-row="${vi}">${ri+1}</td>${COLS.map((c,ci)=>cellHTML(S.rows[ri],ci,vi)).join('')}</tr>`).join('');
+  winDraw();
   act.r=Math.min(act.r,vis.length-1);anc.r=Math.min(anc.r,vis.length-1);paint();summary()}
 function redraw(vi,c){const old=PM;PM=promoMap();const td=cell(vi,c);if(td)td.outerHTML=cellHTML(S.rows[vis[vi]],c,vi);{const pc=COLS.findIndex(x=>x.k==='point');if(pc>=0&&pc!==c){const t2=cell(vi,pc);if(t2)t2.outerHTML=cellHTML(S.rows[vis[vi]],pc,vi)}}
   const rc=COLS.findIndex(x=>x.k==='remark'),sig=(m,r)=>{const x=m.get(r);return x?x.c+(r.pd?'d':''):''};if(rc>=0)vis.forEach((ri,i)=>{const r=S.rows[ri];if(sig(old,r)===sig(PM,r)||i===vi&&c===rc)return;const tc=cell(i,rc);if(tc&&!tc.querySelector('input'))tc.outerHTML=cellHTML(r,rc,i)})}
-const cell=(vi,c)=>$('#tb').rows[vi]?.cells[c+1];
+const cell=(vi,c)=>(vi<WA||vi>=WB)?undefined:$('#tb').rows[vi-WA]?.cells[c+1];
 function rng(){return{r1:Math.min(act.r,anc.r),r2:Math.max(act.r,anc.r),c1:Math.min(act.c,anc.c),c2:Math.max(act.c,anc.c)}}
 function paint(){document.querySelectorAll('#tb .in,#tb .act,#tb tr.hit').forEach(e=>e.classList.remove('in','act','hit'));const g=rng(),tb=$('#tb');
-  for(let r=g.r1;r<=g.r2;r++){const tr=tb.rows[r];if(!tr)continue;tr.classList.add('hit');for(let c=g.c1;c<=g.c2;c++)if(g.r1!==g.r2||g.c1!==g.c2)tr.cells[c+1].classList.add('in')}
+  for(let r=Math.max(g.r1,WA);r<=Math.min(g.r2,WB-1);r++){const tr=tb.rows[r-WA];if(!tr)continue;tr.classList.add('hit');for(let c=g.c1;c<=g.c2;c++)if(g.r1!==g.r2||g.c1!==g.c2)tr.cells[c+1].classList.add('in')}
   cell(act.r,act.c)?.classList.add('act')}
 const FEE_NAMES=['TELCO'],FEE_PCT=25;
 function bankFee(id){const b=(S.banks||[]).find(x=>x.id===id);return b&&FEE_NAMES.indexOf(String(b.name||'').trim().toUpperCase())>=0?FEE_PCT/100:0}
@@ -1514,9 +1542,9 @@ function summary(){let all=0,allOpen=0;const sum={},n={};NUMK.forEach(k=>{sum[k]
   const nD=new Set([...Object.keys(S.days).filter(k=>(S.days[k].rows.length||S.days[k].keep||(S.days[k].adds||[]).length)),...(used?[S.date]:[])]).size;renderTabs();
   $('#smp').textContent=(nD?'· '+nD+(nD>1?' days':' day')+' with records ':'')+(S.sample?'· Sample data from your screenshot, type over it':'');$('#date').value=S.date||''}
 function LC(){let m=COLS.length-1;while(m>0&&COLS[m].ro)m--;return m}
-function go(r,c,ext){if(r>=vis.length){S.rows.push({});render()}act={r:Math.max(0,Math.min(r,vis.length-1)),c:Math.max(0,Math.min(c,LC()))};if(!ext)anc={...act};paint();reveal(cell(act.r,act.c))}
+function go(r,c,ext){if(r>=vis.length){S.rows.push({});render()}act={r:Math.max(0,Math.min(r,vis.length-1)),c:Math.max(0,Math.min(c,LC()))};if(!ext)anc={...act};seeRow(act.r);paint();reveal(cell(act.r,act.c))}
 function reveal(td){if(!td)return;reveal.td=td;if(reveal.q)return;reveal.q=requestAnimationFrame(()=>{reveal.q=0;let t=reveal.td;reveal.td=null;if(!t||!t.isConnected){try{t=cell(act.r,act.c)}catch(e){t=null}}if(t)revealNow(t)})}
-function revealNow(td){if(!td)return;const w=document.getElementById('wrap');if(!w||(w.scrollHeight<=w.clientHeight+1&&w.scrollWidth<=w.clientWidth+1)){td.scrollIntoView({block:'nearest',inline:'nearest'});return}const th=w.querySelector('thead'),hh=th?th.getBoundingClientRect().height:0,fc=w.querySelector('tbody td:first-child'),lw=fc?fc.getBoundingClientRect().width:0,wr=w.getBoundingClientRect(),tr=td.getBoundingClientRect(),sb=w.offsetHeight-w.clientHeight,sr=w.offsetWidth-w.clientWidth,top=wr.top+hh+6,bot=wr.bottom-sb-6,left=wr.left+lw+6,right=wr.right-sr-6;if(tr.top<top)w.scrollTop-=top-tr.top;else if(tr.bottom>bot)w.scrollTop+=tr.bottom-bot;if(tr.left<left)w.scrollLeft-=left-tr.left;else if(tr.right>right)w.scrollLeft+=tr.right-right}
+function revealNow(td){if(!td)return;const w=document.getElementById('wrap');if(!w||(w.scrollHeight<=w.clientHeight+1&&w.scrollWidth<=w.clientWidth+1)){td.scrollIntoView({block:'nearest',inline:'nearest'});return}const th=w.querySelector('thead'),hh=th?th.getBoundingClientRect().height:0,fc=w.querySelector('#tb td:first-child'),lw=fc?fc.getBoundingClientRect().width:0,wr=w.getBoundingClientRect(),tr=td.getBoundingClientRect(),sb=w.offsetHeight-w.clientHeight,sr=w.offsetWidth-w.clientWidth,top=wr.top+hh+6,bot=wr.bottom-sb-6,left=wr.left+lw+6,right=wr.right-sr-6;if(tr.top<top)w.scrollTop-=top-tr.top;else if(tr.bottom>bot)w.scrollTop+=tr.bottom-bot;if(tr.left<left)w.scrollLeft-=left-tr.left;else if(tr.right>right)w.scrollLeft+=tr.right-right}
 const tngIn=txt=>{const w=String(txt||'').toLowerCase().split(/[^a-z0-9\u4e00-\u9fff]+/).filter(Boolean);if(!w.includes('tng'))return null;const t=S.tng.find(t=>t.n&&w.includes(t.n.toLowerCase()));return t?t.n:null};
 const fmtT=x=>{const s=String(x??'').trim(),m=s.match(/^(\d{1,2})[.:]?(\d{2})$/);if(!m||+m[1]>23||+m[2]>59)return s;return m[1].padStart(2,'0')+'.'+m[2]};
 const NS='NOT SALE';
@@ -1540,7 +1568,7 @@ let pk=null;
 const needPick=(r,c)=>{const col=COLS[c],v=S.rows[vis[r]]?.[col.k];return col.k==='PAGI'&&S.rows[vis[r]]?.type!==NS&&typeof v==='number'&&v<0&&S.tng.some(t=>t.n)};
 function openPick(r,c,mv){hideMenu();const list=listOf({k:'tng'});if(!list.length){if(mv)go(r+mv[0],c+mv[1]);return}
   const row=S.rows[vis[r]];pk={r,c,mv,list,idx:row.tng&&list.includes(row.tng)?list.indexOf(row.tng):list.length,t:Date.now()};drawPick()}
-function drawPick(){hideMenu();const td=cell(pk.r,pk.c);if(!td)return;td.scrollIntoView({block:'nearest',inline:'nearest'});const b=td.getBoundingClientRect(),m=document.createElement('div');m.className='menu';
+function drawPick(){hideMenu();seeRow(pk.r);const td=cell(pk.r,pk.c);if(!td)return;td.scrollIntoView({block:'nearest',inline:'nearest'});const b=td.getBoundingClientRect(),m=document.createElement('div');m.className='menu';
   m.innerHTML='<p class="mh">Paid from which TNG?</p>'+pk.list.map((x,i)=>{const u=tngUse(x);return `<div data-tpick="${esc(x)}" class="${i===pk.idx?'on':''}"><span class="tp tgp"><i>TNG</i>${esc(x.toUpperCase())}</span><small>${fmt(Math.max(0,u.left))} left</small></div>`}).join('')+`<div data-tpick="" class="${pk.idx===pk.list.length?'on':''}"><span>None (not TNG)</span></div>`;
   document.body.appendChild(m);m.style.left=Math.max(6,Math.min(b.left,innerWidth-m.offsetWidth-8))+'px';m.style.top=(b.bottom+4)+'px';if(innerHeight-b.bottom<m.offsetHeight+10)m.style.top=Math.max(6,b.top-m.offsetHeight-4)+'px'}
 function donePick(val){if(!pk)return;const{r,c,mv}=pk;pk=null;hideMenu();
@@ -1554,7 +1582,7 @@ function jump(r,c,dr,dc){const R=vis.length-1,C=LC(),inb=(r,c)=>r>=0&&r<=R&&c>=0
   while(inb(nr,nc)&&!filled(nr,nc)){nr+=dr;nc+=dc}
   if(!inb(nr,nc))return[dr>0?R:dr<0?0:r,dc>0?C:dc<0?0:c];
   return[nr,nc]}
-function edit(init,quick){closeEd();const td=cell(act.r,act.c);if(!td)return;const col=COLS[act.c],row=S.rows[vis[act.r]];if(col.ro)return;
+function edit(init,quick){closeEd();seeRow(act.r);const td=cell(act.r,act.c);if(!td)return;const col=COLS[act.c],row=S.rows[vis[act.r]];if(col.ro)return;
   const inp=document.createElement('input');inp.className='ed'+(col.num?' n':'');inp.value=init!=null?init:fmt(row[col.k]).replace(col.num&&typeof row[col.k]==='number'?/,/g:/^$/,'');
   td.appendChild(inp);inp.focus();if(init==null)inp.select();else inp.setSelectionRange(inp.value.length,inp.value.length);
   ed={inp,quick,r:act.r,c:act.c};if(col.sel)showMenu(init==null);inp.addEventListener('input',()=>{if(col.sel)showMenu()});inp.addEventListener('blur',()=>setTimeout(()=>{if(ed&&ed.inp===inp&&!document.querySelector('.menu:hover'))closeEd()},0))}
@@ -1565,7 +1593,9 @@ function showMenu(all){hideMenu();if(!ed)return;const t=all?'':ed.inp.value.toLo
 function hideMenu(){document.querySelectorAll('.menu').forEach(m=>m.remove())}
 function menuMove(d){const it=[...document.querySelectorAll('.menu div')];if(!it.length)return false;menuTouched=true;menuIdx=(menuIdx+d+it.length)%it.length;it.forEach((e,i)=>e.classList.toggle('on',i===menuIdx));it[menuIdx].scrollIntoView({block:'nearest'});return true}
 function commit(){if(!ed)return;const{inp,r,c}=ed;let v=inp.value;const m=document.querySelector('.menu .on');const LL=listOf(COLS[c]);if(COLS[c].sel&&m&&(menuTouched||(v.trim()&&!LL.some(x=>x.toLowerCase()===v.trim().toLowerCase()))))v=m.dataset.pick;else if(COLS[c].sel){const hit=LL.find(x=>x.toLowerCase()===v.trim().toLowerCase());if(hit)v=hit}
-  const row=S.rows[vis[r]],old=row[COLS[c].k]??'';ed=null;hideMenu();$('#wrap').focus({preventScroll:true});if(String(parse(COLS[c],v))!==String(old)){snap();setv(r,c,v);touch()}if(COLS[c].k==='type'||r>=vis.length-25)render();else{redraw(r,c);paint();summary()}}
+  const row=S.rows[vis[r]],old=row[COLS[c].k]??'';ed=null;hideMenu();$('#wrap').focus({preventScroll:true});if(String(parse(COLS[c],v))!==String(old)){snap();setv(r,c,v);touch()}if(COLS[c].k==='type'||r>=vis.length-25)render();else{redraw(r,c);paint();sumSoon()}}
+/* totals refresh right after the typed value is on screen, not before it */
+function sumSoon(){clearTimeout(sumSoon.q);sumSoon.q=setTimeout(()=>{try{summary()}catch(e){console.error(e)}},60)}
 function closeEd(){if(ed){const r=ed.r,c=ed.c;commit();if(needPick(r,c)&&!tngIn(S.rows[vis[r]].remark))openPick(r,c,null)}}
 function cancel(){if(!ed)return;const{r,c}=ed;ed=null;hideMenu();redraw(r,c);paint();$('#wrap').focus({preventScroll:true})}
 
@@ -1579,7 +1609,7 @@ function paste(text){const lines=text.replace(/\r/g,'').replace(/\n$/,'').split(
   touch();render();toast('Pasted '+lines.length+' rows')}
 function delRows(){const g=rng(),ids=new Set(vis.slice(g.r1,g.r2+1));snap();S.rows=S.rows.filter((r,i)=>!ids.has(i));touch();render();toast('Deleted '+ids.size+' rows')}
 function undoDo(from,to){if(!from.length)return;closeEd();auditBase=null;const e=from.pop(),ent=typeof e==='string'?{rows:e,pos:null}:e;to.push({rows:JSON.stringify(S.rows),pos:ent.pos||curPos()});S.rows=JSON.parse(ent.rows);touch();render();
-  const p=ent.pos;if(p){let r=vis.indexOf(p.ri);if(r<0&&(q||onlyNS||onlyNeg)){q='';onlyNS=false;onlyNeg=false;const qi=$('#q');if(qi)qi.value='';render();r=vis.indexOf(p.ri)}if(r>=0){let r2=vis.indexOf(p.ri2);if(r2<0)r2=r;anc={r,c:p.c};act={r:r2,c:p.c2};paint();cell(r,p.c)?.scrollIntoView({block:'nearest',inline:'nearest'})}}$('#wrap').focus({preventScroll:true})}
+  const p=ent.pos;if(p){let r=vis.indexOf(p.ri);if(r<0&&(q||onlyNS||onlyNeg)){q='';onlyNS=false;onlyNeg=false;const qi=$('#q');if(qi)qi.value='';render();r=vis.indexOf(p.ri)}if(r>=0){let r2=vis.indexOf(p.ri2);if(r2<0)r2=r;anc={r,c:p.c};act={r:r2,c:p.c2};seeRow(r);paint();cell(r,p.c)?.scrollIntoView({block:'nearest',inline:'nearest'})}}$('#wrap').focus({preventScroll:true})}
 function allTsv(){const rows=S.rows.filter(r=>!blank(r));return[COLS.map(c=>c.t).join('\t'),...rows.map(r=>COLS.map(c=>String(r[c.k]??'')).join('\t'))].join('\n')}
 
 function docHTML(){stash();const st=JSON.stringify(S).replace(/</g,'\\u003c'),E='<'+'/script>';
@@ -1870,7 +1900,7 @@ $('#cs-t').addEventListener('click',e=>{const th=e.target.closest('[data-cs]');i
  document.addEventListener('mousemove',e=>{if(!hs||rz)return;if(!hmoved&&Math.abs(e.clientX-hs.x)+Math.abs(e.clientY-hs.y)<5)return;if(!hmoved){hmoved=true;try{closeEd()}catch(x){}}
   const el=document.elementFromPoint(e.clientX,e.clientY);let c=hs.c0,r=vis.length-1;
   const td=el&&el.closest&&el.closest('td[data-c]');
-  if(td){c=+td.dataset.c;r=td.parentElement.sectionRowIndex}else{const h=el&&el.closest&&el.closest('#th tr th');if(h&&!h.classList.contains('rh')){const k=[...h.parentElement.children].indexOf(h)-1;if(k>=0&&k<COLS.length)c=k}}
+  if(td){c=+td.dataset.c;r=WA+td.parentElement.sectionRowIndex}else{const h=el&&el.closest&&el.closest('#th tr th');if(h&&!h.classList.contains('rh')){const k=[...h.parentElement.children].indexOf(h)-1;if(k>=0&&k<COLS.length)c=k}}
   anc={r:0,c:hs.c0};act={r:Math.max(0,Math.min(r,vis.length-1)),c};paint()});
  document.addEventListener('mouseup',()=>{if(!hs)return;hs=null;if(hmoved){try{W.focus({preventScroll:true})}catch(x){}setTimeout(()=>{hmoved=false},50)}});
  th.addEventListener('click',e=>{if(hmoved){e.stopImmediatePropagation();e.preventDefault()}},true);
