@@ -1391,7 +1391,20 @@ function shell(){
         <div><span>Games</span><b id="g-all"></b><small class="oc" id="g-oc"></small></div>
         <div hidden><span>TNG</span><b id="t-all"></b></div></div></section>
       <span hidden><span id="w-wl"></span><span id="s-all"></span><span id="ap-all"></span><span id="s-tr"></span><span id="cnt2"></span></span></div>
-    <div class="rows"><div class="chips" id="cards" hidden></div><div class="rl">Games</div><div class="chips" id="gcards"></div><div class="rl">TNG</div><div class="chips" id="tng"></div></div></div>
+    <style id="gq-css">
+#gquick{display:grid;gap:6px;min-width:0}
+#gquick .gq{display:flex;align-items:center;gap:4px;min-width:0;height:24px;box-sizing:border-box;padding:0 4px 0 2px;background:var(--gqbg,#fff);border:var(--gqbw,1px) solid var(--gqbd,#d3e3f3);border-top:0;border-radius:0 0 var(--gqr,10px) var(--gqr,10px)}
+#gquick input{flex:1 1 0;min-width:0;width:0;height:22px;box-sizing:border-box;border:0;background:transparent;color:var(--gqfg,#111827);font-family:inherit;font-size:12px;font-weight:700;padding:0 6px;text-align:left;outline:0}
+#gquick input::placeholder{color:var(--gqmu,#9aa3b5);font-weight:500;opacity:.75}
+#gquick .gq:focus-within{box-shadow:inset 0 -2px 0 #2563eb}
+#gquick button{flex:none;max-width:66%;height:20px;border:0;border-radius:6px;padding:0 5px;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;background:transparent;color:var(--gqfg,#111827);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#gquick button.neg{color:#e5484d}
+#gquick button:hover{background:#8aa0c833}
+#gquick button::after{content:"📋";margin-left:4px;font-weight:400;font-size:11.5px}
+html body #app .rows #gcards .ch.gqa{border-bottom-left-radius:0!important;border-bottom-right-radius:0!important;box-shadow:none!important}
+.hero[data-tab=b] #gquick,.hero[data-tab=t] #gquick,.hero[data-tab=b] .gqr,.hero[data-tab=t] .gqr{display:none}
+@media(max-width:900px){#gquick,.gqr{display:none!important}html body #app .rows #gcards .ch.gqa{border-radius:10px!important}}
+</style><div class="rows"><div class="chips" id="cards" hidden></div><div class="rl">Games</div><div class="chips" id="gcards"></div><div class="rl gqr"></div><div id="gquick"></div><div class="rl">TNG</div><div class="chips" id="tng"></div></div></div>
   <div class="main">
   <div class="bar">
     <label class="search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="fld" id="q" placeholder="Search player / code / game"></label>
@@ -1453,7 +1466,13 @@ function renderCards(){$('#cards').innerHTML=BANKS.map(([k,c,ci,nm])=>`<div clas
 const gSum=(rows,g)=>Math.round((rows||[]).reduce((a,r)=>{if(r.type!==g)return a;const b=BANKS.reduce((s,[k])=>s+(typeof r[k]==='number'?r[k]:0),0),p=typeof r.bonus==='number'?r.bonus:0;const t=typeof r.transfer==='number'?r.transfer:0,dep=b+t;return a+(dep>0?dep*(1+p/100):dep)},0)*100)/100;
 const gAdd=(d,g)=>(d.adds||[]).reduce((a,x)=>a+(x.g===g?Number(x.p)||0:0),0);
 const gBal=(d,g)=>Math.round(((Number((d.games||{})[g]?.open)||0)-gSum(d.rows,g)+gAdd(d,g))*100)/100;
-function renderGames(){S.games=S.games||{};gk=S.types.join('|');$('#gcards').style.gridTemplateColumns=`repeat(${Math.max(1,S.types.length)},minmax(0,1fr))`;$('#gcards').innerHTML=S.types.map((g,i)=>{const o=S.games[g]||{};return `<div class="ch"><span class="nmx" style="--h:${hue(g)}"><i></i>${esc(g)}</span><b id="gv-${i}"></b><small id="gd-${i}" hidden></small></div>`}).join('')}
+function renderGames(){S.games=S.games||{};gk=S.types.join('|');$('#gcards').style.gridTemplateColumns=`repeat(${Math.max(1,S.types.length)},minmax(0,1fr))`;$('#gcards').innerHTML=S.types.map((g,i)=>{const o=S.games[g]||{};return `<div class="ch${gqSkip(g)?'':' gqa'}"><span class="nmx" style="--h:${hue(g)}"><i></i>${esc(g)}</span><b id="gv-${i}"></b><small id="gd-${i}" hidden></small></div>`}).join('');{const q=document.getElementById('gquick');if(q){Object.keys(GQT).forEach(k=>clearTimeout(GQT[k]));q.style.gridTemplateColumns=$('#gcards').style.gridTemplateColumns;q.innerHTML=S.types.map((g,i)=>gqSkip(g)?'<div></div>':`<div class="gq"><input id="gq-${i}" data-gq="${i}" inputmode="decimal" autocomplete="off"><button type="button" id="gqr-${i}" data-gqc="${i}" title="Copy" hidden></button></div>`).join('');gqSkin()}}}
+/* Quick difference box joined under each game card: pasted amount minus the game balance shown above; click the result to copy it. Nothing is saved; a box clears itself 15 s after the last input. */
+const GQB=[],GQT={},gqSkip=g=>!/[a-z1-9]/i.test(String(g));
+/* The box copies the look of the game card above it, so it follows whichever theme is on. */
+function gqSkin(){const q=document.getElementById('gquick'),c=document.querySelector('#gcards .ch.gqa');if(!q||!c)return;try{const cs=getComputedStyle(c),b=c.querySelector('b'),n=c.querySelector('.nmx'),st=q.style;st.setProperty('--gqbg',cs.backgroundColor);st.setProperty('--gqbd',cs.borderTopColor);st.setProperty('--gqbw',cs.borderTopWidth);st.setProperty('--gqr',cs.borderTopLeftRadius);if(b)st.setProperty('--gqfg',getComputedStyle(b).color);if(n)st.setProperty('--gqmu',getComputedStyle(n).color);st.gap=getComputedStyle($('#gcards')).columnGap||'';const rg=parseFloat(getComputedStyle(q.parentNode).rowGap)||0;st.marginTop=(-rg)+'px';const ph=document.body.dataset.role==='cs'?'Paste':'贴数字';q.querySelectorAll('input').forEach(x=>{if(x.placeholder!==ph)x.placeholder=ph})}catch(_){}}
+function gqCalc(i){const inp=document.getElementById('gq-'+i),out=document.getElementById('gqr-'+i);if(!inp||!out)return;const s=inp.value.replace(/[,\s]|rm/gi,'').replace(/\u2212/g,'-');if(s===''||isNaN(+s)||GQB[i]==null){out.hidden=true;out.textContent='';return}const d=Math.round((+s-GQB[i])*100)/100;out.textContent=String(d===0?0:d);out.className=d<0?'neg':'';out.hidden=false}
+function gqArm(i){clearTimeout(GQT[i]);GQT[i]=setTimeout(()=>{const inp=document.getElementById('gq-'+i);if(inp){inp.value='';gqCalc(i)}},15000)}
 let gk='';
 const TLIM=900;
 function tAt(date,t){const m=String(t||'').trim().match(/^(\d{1,2})[.:]?(\d{2})$/),d=new Date(date+'T00:00');if(m)d.setHours(+m[1],+m[2],0,0);return d.getTime()}
@@ -1555,7 +1574,7 @@ function summary(){let all=0,allOpen=0;const sum={},n={};NUMK.forEach(k=>{sum[k]
   $('#tf').innerHTML='<td class="rh">Σ</td>'+COLS.map((c,i)=>c.num?`<td class="n${c.c?' bk':''}" ${c.c?`style="--c:${c.c}"`:''}>${money(sum[c.k])}</td>`:i===0?`<td>Total</td>`:'<td></td>').join('');
   const used=S.rows.filter(r=>!blank(r)).length;$('#cnt2').textContent=used;
   if(gk!==S.types.join('|'))renderGames();let gAll=0;S.types.forEach((g,i)=>{const bal=gBal(S,g),df=-gSum(S.rows,g);gAll+=bal;
-    const v=document.getElementById('gv-'+i);if(v)v.textContent=money(bal);
+    const v=document.getElementById('gv-'+i);if(v)v.textContent=money(bal);GQB[i]=bal;gqCalc(i);
     const d=document.getElementById('gd-'+i);if(d){d.textContent=df?((df>0?'+':'−')+money(Math.abs(df))+' today'):'no change';d.className=df>0?'up':df<0?'dn':''}});
   $('#g-all').textContent=money(gAll);{let go=0;S.types.forEach(g=>{go+=gBal(S,g)+gSum(S.rows,g)});{const t1=document.getElementById('ho-gt'),t2=document.getElementById('hb-gt');if(t1)t1.textContent=money(go);if(t2)t2.textContent=money(gAll)}const o=document.getElementById('g-oc');if(o)o.textContent=(document.body.dataset.role==='cs'?'Opening ':'开盘 ')+money(go)}{const ap=S.adds.reduce((a,x)=>a+(Number(x.p)||0),0);$('#ap-all').textContent=money(ap);const pu=S.types.reduce((a,g)=>a+gSum(S.rows,g),0);$('#pu-all').textContent=money(pu);const uc=Math.round(pu*(Number(S.rate)||0))/100;$('#uc-all').textContent=money(uc);
   let dep=0,wd=0;S.rows.forEach(r=>{if(r.type===NS)return;BANKS.forEach(([k])=>{const v=r[k];if(typeof v==='number'){if(v>0)dep+=v;else wd-=v}});/* Transfer column = game credit given or taken back, not money: it never counts as a deposit or withdrawal. Its cost is the upline share, already inside uc. */});
@@ -1728,6 +1747,10 @@ $('#th').addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 $('#th').addEventListener('focusin',e=>{const t=e.target.closest&&e.target.closest('th[id^="ho-"]');if(!t||!t.isContentEditable)return;try{const r=document.createRange();r.selectNodeContents(t);const g=getSelection();g.removeAllRanges();g.addRange(r)}catch(x){}});
 $('#th').addEventListener('focusout',e=>{const t=e.target.closest&&e.target.closest('th[id^="ho-"]');if(!t||!t.isContentEditable)return;const k=t.id.slice(3);if(t.dataset.esc){delete t.dataset.esc;summary();return}if(k==='bt'||k==='gt'){summary();return}const v=parse({num:1},(t.textContent||'').trim());const nv=typeof v==='number'?v:0;if(nv!==(Number(S.open[k])||0)){S.open[k]=nv;touch()}summary()});
 $('#cards').addEventListener('change',e=>{const k=e.target.dataset.open;if(!k)return;const v=parse({num:1},e.target.value);S.open[k]=typeof v==='number'?v:0;touch();summary()});
+{const q=$('#gquick');q.addEventListener('input',e=>{const i=e.target.dataset.gq;if(i==null)return;gqCalc(+i);gqArm(+i)});
+q.addEventListener('keydown',e=>{if(e.target.dataset.gq==null)return;e.stopPropagation();if(e.key==='Escape'){e.target.value='';gqCalc(+e.target.dataset.gq);e.target.blur()}});
+q.addEventListener('click',e=>{const b=e.target.closest('[data-gqc]');if(!b)return;const t=b.textContent,ok=()=>toast('Copied '+t),fb=()=>{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;left:-999px;top:0';document.body.appendChild(a);a.select();try{document.execCommand('copy');ok()}catch(_){}a.remove()};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,fb);else fb()});
+let gqS=0;const gqLater=()=>{if(gqS)return;gqS=1;setTimeout(()=>{gqS=0;gqSkin()},120)};try{new MutationObserver(gqLater).observe(document.body,{attributes:true});new MutationObserver(gqLater).observe(document.documentElement,{attributes:true});const ap=document.getElementById('app');if(ap)new MutationObserver(gqLater).observe(ap,{attributes:true})}catch(_){}window.addEventListener('resize',gqLater);setTimeout(gqSkin,600)}
 $('#gcards').addEventListener('change',e=>{const i=e.target.dataset.gopen;if(i==null)return;const g=S.types[+i],v=parse({num:1},e.target.value);S.games=S.games||{};const o=S.games[g]=S.games[g]||{};
   o.open=typeof v==='number'?v:null;e.target.value=o.open==null?'':money(o.open);touch();summary()});
 $('#tng').addEventListener('change',e=>{const d=e.target.dataset;if(d.tn!=null)S.tng[d.tn].n=e.target.value.trim();if(d.tv!=null){const v=parse({num:1},e.target.value);S.tng[d.tv].v=typeof v==='number'?v:0;e.target.value=money(S.tng[d.tv].v)}tngTot();touch()});
