@@ -1900,7 +1900,7 @@ function csData(){const mon=(S.date||iso(new Date())).slice(0,7),days=allDays(),
 function renderCS(){const {mon,list}=csData(),q=$('#cs-q').value.trim().toUpperCase(),now=iso(new Date());$('#cs-m').textContent=mon;
   let L=list.filter(x=>!q||x.a.includes(q));const {k,d}=csSort;if(q!==csQ0){csQ0=q;csPg=0}L.sort((x,y)=>{const a=x[k],b=y[k];return (typeof a==='number'?a-b:String(a).localeCompare(String(b),undefined,{numeric:true}))*d||x.a.localeCompare(y.a)});
   const tot=list.reduce((a,x)=>a+x.c,0),wl=list.reduce((a,x)=>a+x.d,0),ar=c=>c===k?(d>0?' ↑':' ↓'):'',sgn=v=>(v>0?'+':v<0?'−':'')+money(Math.abs(v)),cl=v=>v>0?'pos':v<0?'neg':'';
-  $('#cs-sum').innerHTML=`<div><span>Players</span><b>${list.length}</b></div><div><span>Total in</span><b>${money(tot)}</b></div><div><span>Total win / lose</span><b class="${cl(wl)}">${sgn(wl)}</b></div><div><span>Avg active days</span><b>${list.length?(list.reduce((a,x)=>a+x.e,0)/list.length).toFixed(1):0}</b></div>`;
+  $('#cs-sum').innerHTML=`<div><span>Players</span><b>${list.length}</b></div><div><span>Total in</span><b>${money(tot)}</b></div><div><span>Avg active days</span><b>${list.length?(list.reduce((a,x)=>a+x.e,0)/list.length).toFixed(1):0}</b></div>`;
   $('#cs-t').innerHTML=`<thead><tr class="cl"><th class="ix"></th><th>A</th><th>B</th><th class="r">C</th><th class="r">D</th><th class="r">E</th></tr><tr><th class="ix">#</th><th data-cs="a">CS code${ar('a')}</th><th data-cs="b">Last visit${ar('b')}</th><th data-cs="c" class="r">Total in${ar('c')}</th><th data-cs="d" class="r">Win / lose${ar('d')}</th><th data-cs="e" class="r">Active days${ar('e')}</th></tr></thead><tbody>`
    +(L.length?L.slice(csPg*10,csPg*10+10).map((x,j)=>{const i=csPg*10+j;const ago=Math.round((new Date(now+'T00:00')-new Date(x.b+'T00:00'))/864e5);return `<tr><td class="ix">${i+1}</td><td><span class="cs-code">${esc(cd(x.a))}</span></td><td><button class="cs-d" data-day="${esc(x.b)}">${esc(x.b.slice(5))}<small>${esc(x.bt)}</small></button><em class="${ago<=1?'f':ago<=7?'m':'o'}">${ago<=0?CL.today:ago+' '+CL.ago}</em></td><td class="r"><b>${money(x.c)}</b></td><td class="r"><b class="${cl(x.d)}">${sgn(x.d)}</b></td><td class="r"><span class="cs-days">${x.e}</span></td></tr>`}).join(''):`<tr><td colspan="6" class="empty">${CL.none}</td></tr>`)+'</tbody>';
   {const np=Math.max(1,Math.ceil(L.length/10));if(csPg>=np){csPg=np-1;return renderCS()}let pg=document.getElementById('cs-pg');if(!pg){pg=document.createElement('div');pg.id='cs-pg';pg.className='cs-pg';$('#cs-t').parentNode.appendChild(pg)}pg.hidden=np<2;pg.innerHTML=`<button data-pg="-1" ${csPg<1?'disabled':''}>‹</button><span>${csPg+1} / ${np}</span><button data-pg="1" ${csPg>=np-1?'disabled':''}>›</button>`}}
@@ -2176,6 +2176,16 @@ html body #app #mview #mv-days td{font-size:12px!important}
 html body #app #mview #mv-days tfoot td{font-size:11.5px!important}
 }</style>
 <style>@media(max-width:700px){html body #app #mview #mv-days tfoot b,html body #app #mview #mv-days tfoot td{text-decoration:none!important;background-image:none!important}html body #app #mview #mv-days tfoot b::before,html body #app #mview #mv-days tfoot b::after,html body #app #mview #mv-days tfoot td::before,html body #app #mview #mv-days tfoot td::after{display:none!important;content:none!important}}</style>
+<style id="cs-sum-3">/* CS DATA summary: three tiles in one row (the win/lose tile was removed) */
+html body .csv2 #cs-sum.cs-stats,html body #app #cs-sum.cs-stats{grid-template-columns:repeat(3,minmax(0,1fr))!important}</style>
+<style id="mv-phone-fit">/* phone month table: six-figure totals keep clear of each other */
+@media(max-width:700px){
+html body #app #mview .m2-card.m2-l{padding-left:6px!important;padding-right:6px!important}
+html body #app #mview #mv-days thead tr,html body #app #mview #mv-days tbody tr,html body #app #mview #mv-days tfoot tr{grid-template-columns:38px minmax(0,1.08fr) minmax(0,1.08fr) minmax(0,.84fr) minmax(0,1fr)!important;gap:0 5px!important;padding:0 4px!important}
+html body #app #mview #mv-days tbody td,html body #app #mview #mv-days tbody td .pill{font-size:11.5px!important;letter-spacing:-.03em!important}
+html body #app #mview #mv-days tbody td .pill{padding-left:3px!important;padding-right:3px!important}
+html body #app #mview #mv-days tfoot td,html body #app #mview #mv-days tfoot td b{font-size:10.5px!important;letter-spacing:-.035em!important}
+}</style>
 <script>/* phone: 15 days per page */
 (function(){try{
 const mq=matchMedia('(max-width:700px)');let pg=0,sig='';
