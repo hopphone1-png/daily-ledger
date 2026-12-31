@@ -1614,7 +1614,9 @@ function switchDay(nd){if(!nd||nd===S.date){$('#date').value=S.date||'';return}c
   undo=[];redo=[];act={r:0,c:0};anc={r:0,c:0};gk='';q='';$('#q').value='';touch();render();
   toast(fresh?'New sheet for '+nd+' · start = last closing':'Opened '+nd)}
 let pk=null;
-const needPick=(r,c)=>{const col=COLS[c],v=S.rows[vis[r]]?.[col.k];return col.k==='PAGI'&&S.rows[vis[r]]?.type!==NS&&typeof v==='number'&&v<0&&S.tng.some(t=>t.n)};
+/* The TNG column is the bank whose name has TNG in it (TNGO). Old sheets with no such bank keep the first design: the PAGI column. */
+const tngColK=()=>{const b=(S.banks||[]).find(x=>x&&/tng/i.test(String(x.name||'')));return b?b.id:'PAGI'};
+const needPick=(r,c)=>{const col=COLS[c],v=S.rows[vis[r]]?.[col.k];return col.k===tngColK()&&S.rows[vis[r]]?.type!==NS&&typeof v==='number'&&v<0&&S.tng.some(t=>t.n)};
 function openPick(r,c,mv){hideMenu();const list=listOf({k:'tng'});if(!list.length){if(mv)go(r+mv[0],c+mv[1]);return}
   const row=S.rows[vis[r]];pk={r,c,mv,list,idx:row.tng&&list.includes(row.tng)?list.indexOf(row.tng):list.length,t:Date.now()};drawPick()}
 function drawPick(){hideMenu();seeRow(pk.r);const td=cell(pk.r,pk.c);if(!td)return;td.scrollIntoView({block:'nearest',inline:'nearest'});const b=td.getBoundingClientRect(),m=document.createElement('div');m.className='menu';
